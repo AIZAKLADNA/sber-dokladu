@@ -14,13 +14,13 @@ export default async function LoginPage({
       <form
         action={`/api/login?from=${encodeURIComponent(from)}`}
         method="POST"
-        className="glass-card w-full max-w-sm rounded-lg p-8"
+        className="card w-full max-w-sm rounded-lg p-8"
       >
         <div className="mb-6 text-center">
-          <span className="text-lg font-extrabold text-[var(--p-brown)]">Sběr dokladů</span>
+          <span className="text-lg font-extrabold text-[var(--ink)]">Sběr dokladů</span>
         </div>
 
-        <label htmlFor="password" className="mb-2 block text-sm text-[var(--p-brown)]/70">
+        <label htmlFor="password" className="mb-2 block text-sm text-[var(--ink)]/70">
           Heslo
         </label>
         <input
@@ -29,7 +29,7 @@ export default async function LoginPage({
           type="password"
           required
           autoFocus
-          className="mb-4 w-full rounded-md border border-[var(--p-brown)]/20 bg-white/70 px-3 py-2 text-sm outline-none focus:border-brand"
+          className="mb-4 w-full rounded-md border border-[var(--ink)]/20 bg-white/70 px-3 py-2 text-sm outline-none focus:border-brand"
         />
 
         {hasError && (

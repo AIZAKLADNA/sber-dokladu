@@ -1,12 +1,24 @@
-import { TopBar } from "@/components/TopBar";
-import { TabNav } from "@/components/TabNav";
+"use client";
+
+import { useState } from "react";
+import { Sidebar } from "@/components/Sidebar";
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-[440px] flex-col gap-3.5 px-3.5 py-3.5 md:max-w-[680px] md:gap-[18px] md:px-6 md:py-6">
-      <TopBar />
-      <TabNav />
-      {children}
-    </main>
+    <div className="shell">
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <div className="main-col">
+        <header className="topbar">
+          <button className="hamburger" onClick={() => setSidebarOpen(true)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+            </svg>
+          </button>
+        </header>
+        <div className="content">{children}</div>
+      </div>
+    </div>
   );
 }
