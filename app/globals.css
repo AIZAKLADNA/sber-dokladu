@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand: #c1623d;
+  --brand-dark: #8b5a3c;
+
+  /* paleta firmy – stejná jako firemni-app */
+  --p-cream: #d6cabb;
+  --p-sand: #c29e7e;
+  --p-terracotta: #b26a4a;
+  --p-rust: #903917;
+  --p-rust-dark: #703119;
+  --p-brown: #3c2115;
+
+  /* stavové barvy – nové, specifické pro tuhle appku */
+  --ok: #5c7a4a;
+  --ok-bg: #e7efdf;
+  --pending: #b4791f;
+  --pending-bg: #f6e6c9;
+  --done: #3d6b8a;
+  --done-bg: #e1edf3;
+}
+
+body {
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  color: var(--p-brown);
+  background-color: #fbf3ea;
+  background-image: radial-gradient(ellipse 60% 50% at 15% 0%, #f7d9be 0%, transparent 60%),
+    radial-gradient(ellipse 60% 55% at 85% 5%, #f0b79a 0%, transparent 60%),
+    radial-gradient(ellipse 70% 60% at 25% 65%, #ecc9c4 0%, transparent 65%),
+    radial-gradient(ellipse 70% 65% at 90% 95%, #d9c3b8 0%, transparent 65%);
+  background-attachment: fixed;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 3px 16px rgba(60, 33, 21, 0.09);
+}
+
+/* ---- stavové pilulky (faktury / účtenky) ---- */
+.pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2.5px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.pill-pending { background: var(--pending-bg); color: var(--pending); }
+.pill-done { background: var(--ok-bg); color: var(--ok); }
+.pill-exported { background: var(--done-bg); color: var(--done); }
+.pill-unpaid { background: rgba(180, 121, 31, 0.22); color: var(--pending); }
+
+/* ---- filtrovací chipy ---- */
+.chip {
+  font-size: 11.8px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: rgba(60, 33, 21, 0.62);
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.chip.active {
+  background: var(--p-rust);
+  color: #fff;
+  border-color: var(--p-rust);
+}
+
+/* ---- navigační záložky ---- */
+.tab-link {
+  font-size: 12.8px;
+  font-weight: 700;
+  color: var(--p-rust);
+  padding: 9px 10px;
+  border-radius: 5px;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  text-align: center;
+  transition: background 0.15s, color 0.15s;
+}
+.tab-link.active {
+  background: var(--p-brown);
+  color: #fff;
+}
+
+/* ---- rozbalovací měsíce ---- */
+.chev {
+  transition: transform 0.15s;
+}
+.month-acc.open .chev {
+  transform: rotate(90deg);
+}
