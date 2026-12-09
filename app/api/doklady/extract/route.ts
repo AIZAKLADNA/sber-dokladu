@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from "next/server";
+import { extractDokladFromImage } from "@/lib/gemini";
+import { compressDokladImage } from "@/lib/image";
+import { uploadToDrive } from "@/lib/googleDrive";
+import { getSupabase } from "@/lib/supabase";
+
+export const runtime = "nodejs";
+
+export async function POST(request: NextRequest) {
+  try {
+    const formData = await request.formData();
+    const file = formData.get("file");
+    const typ = formData.get("typ");
+    const zdroj = formData.get("zdroj");
+
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: "Chybí soubor." }, { status: 400 });
+    }
+    if (typ !== "faktura" && typ !== "uctenka") {
+      return NextResponse.json({ error: "Neplatný typ dokladu." }, { status: 400 });
+    }
+    if (zdroj !== "foto" && zdroj !== "soubor") {
+      return NextResponse.json({ error: "Neplatný zdroj dokladu." }, { status: 400 });
+    }
+
+    const original = Buffer.from(await file.arrayBuffer());
+    const { buffer, mimeType } = await compressDokladImage(original);
+
+    const extracted = await extractDokladFromImage(buffer.toString("base64"), mimeType);
+
+    const filename = `${typ}-${Date.now()}.jpg`;
+    const { fileId, webViewLink } = await uploadToDrive({ buffer, filename, mimeType });
+
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from("doklady")
+      .insert({
+        typ,
+        zdroj,
+        dodavatel: extracted.dodavatel,
+        cislo_dokladu: extracted.cislo_dokladu,
+        datum_vystaveni: extracted.datum_vystaveni,
+        splatnost: extracted.splatnost,
+        sazba_dph: extracted.sazba_dph,
+        zaklad_bez_dph: extracted.zaklad_bez_dph,
+        dph: extracted.dph,
+        celkem: extracted.celkem,
+        drive_file_id: fileId,
+        drive_file_url: webViewLink,
+        stav: "ke_kontrole",
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: `Uložení do databáze selhalo: ${error.message}` }, { status: 500 });
+    }
+
+    return NextResponse.json({ doklad: data });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Neznámá chyba při zpracování dokladu.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

@@ -3,20 +3,24 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Step = "type" | "loading" | "review";
+type Step = "type" | "loading" | "review" | "error";
 
-const PHOTO_SVG = (
-  <svg width="100%" height="120" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice">
-    <rect width="200" height="140" fill="#efe3d6" />
-    <rect x="34" y="12" width="132" height="116" rx="4" fill="#fffaf4" stroke="#d6cabb" />
-    <rect x="52" y="30" width="96" height="8" rx="2" fill="#c29e7e" />
-    <rect x="52" y="50" width="70" height="5" rx="2" fill="#e3d7c8" />
-    <rect x="52" y="64" width="80" height="5" rx="2" fill="#e3d7c8" />
-    <rect x="52" y="90" width="96" height="8" rx="2" fill="#903917" />
-  </svg>
-);
+type Doklad = {
+  id: string;
+  dodavatel: string | null;
+  cislo_dokladu: string | null;
+  datum_vystaveni: string | null;
+  splatnost: string | null;
+  sazba_dph: number | null;
+  zaklad_bez_dph: number | null;
+  dph: number | null;
+  celkem: number | null;
+  stredisko: string | null;
+  zdroj: "foto" | "soubor" | "isdoc";
+  drive_file_url: string | null;
+};
 
-function IsdocBox() {
+function IsdocBox({ url }: { url: string | null }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 16, background: "var(--purple-pale)" }}>
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.6">
@@ -24,8 +28,10 @@ function IsdocBox() {
         <path d="M9.5 15l2 2 3-4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>faktura-2026114.isdoc</div>
-        <div style={{ fontSize: 11, color: "var(--ink-faint)" }}>Načteno přímo ze souboru</div>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>ISDOC soubor</div>
+        <div style={{ fontSize: 11, color: "var(--ink-faint)" }}>
+          {url ? <a href={url} target="_blank" rel="noreferrer">Otevřít na Disku</a> : "Načteno přímo ze souboru"}
+        </div>
       </div>
     </div>
   );
@@ -35,8 +41,9 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
   const router = useRouter();
   const [step, setStep] = useState<Step>("type");
   const [docType, setDocType] = useState<"faktura" | "uctenka">("faktura");
-  const [isIsdoc, setIsIsdoc] = useState(false);
   const [loadingLabel, setLoadingLabel] = useState("Rozpoznávám údaje z fotky…");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [doklad, setDoklad] = useState<Doklad | null>(null);
 
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -44,6 +51,8 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
 
   function reset() {
     setStep("type");
+    setDoklad(null);
+    setErrorMsg("");
   }
 
   function handleClose() {
@@ -51,23 +60,69 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
     reset();
   }
 
-  function startProcessing(label: string, isdoc: boolean) {
-    setLoadingLabel(label);
-    setIsIsdoc(isdoc);
+  async function handleImageFile(file: File, zdroj: "foto" | "soubor") {
+    setLoadingLabel("Rozpoznávám údaje z fotky…");
     setStep("loading");
-    setTimeout(() => setStep("review"), isdoc ? 500 : 1200);
-  }
-
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>, isdoc: boolean) {
-    if (e.target.files && e.target.files.length > 0) {
-      startProcessing(isdoc ? "Načítám ISDOC soubor…" : "Rozpoznávám údaje z fotky…", isdoc);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("typ", docType);
+      fd.append("zdroj", zdroj);
+      const res = await fetch("/api/doklady/extract", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Rozpoznání se nezdařilo.");
+      setDoklad(json.doklad);
+      setStep("review");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Nastala chyba.");
+      setStep("error");
     }
-    e.target.value = "";
   }
 
-  function handleConfirm() {
+  async function handleIsdocFile(file: File) {
+    setLoadingLabel("Načítám ISDOC soubor…");
+    setStep("loading");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/doklady/isdoc", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Načtení ISDOC se nezdařilo.");
+      setDoklad(json.doklad);
+      setStep("review");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Nastala chyba.");
+      setStep("error");
+    }
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>, kind: "foto" | "soubor" | "isdoc") {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (kind === "isdoc") void handleIsdocFile(file);
+    else void handleImageFile(file, kind);
+  }
+
+  async function handleConfirm() {
+    if (!doklad) return;
+    try {
+      await fetch(`/api/doklady/${doklad.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(doklad),
+      });
+    } catch {
+      // i při selhání uložení oprav appku nezastavujeme – doklad už existuje,
+      // jen se opraví případně znovu v Čeká na vyřízení
+    }
     handleClose();
     router.push("/");
+    router.refresh();
+  }
+
+  function updateField<K extends keyof Doklad>(key: K, value: Doklad[K]) {
+    setDoklad((d) => (d ? { ...d, [key]: value } : d));
   }
 
   if (!open) return null;
@@ -112,9 +167,9 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                 Nahrát ISDOC
               </button>
             </div>
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => handleFileChange(e, false)} />
-            <input ref={fileRef} type="file" accept="image/*,.pdf" hidden onChange={(e) => handleFileChange(e, false)} />
-            <input ref={isdocRef} type="file" accept=".isdoc,.xml" hidden onChange={(e) => handleFileChange(e, true)} />
+            <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => handleFileChange(e, "foto")} />
+            <input ref={fileRef} type="file" accept="image/*,.pdf" hidden onChange={(e) => handleFileChange(e, "soubor")} />
+            <input ref={isdocRef} type="file" accept=".isdoc,.xml" hidden onChange={(e) => handleFileChange(e, "isdoc")} />
           </div>
         )}
 
@@ -125,7 +180,21 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
           </div>
         )}
 
-        {step === "review" && (
+        {step === "error" && (
+          <div>
+            <div className="capture-head">
+              <span>Nepovedlo se</span>
+              <button className="sheet-close" onClick={handleClose}>✕</button>
+            </div>
+            <p style={{ fontSize: 13, color: "var(--ink-soft)" }}>{errorMsg}</p>
+            <div className="capture-actions">
+              <button className="ghost" onClick={handleClose}>Zavřít</button>
+              <button className="primary" onClick={() => setStep("type")}>Zkusit znovu</button>
+            </div>
+          </div>
+        )}
+
+        {step === "review" && doklad && (
           <div>
             <div className="capture-head">
               <span>Kontrola dokladu</span>
@@ -135,31 +204,64 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
             <div className="ocr-note">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" strokeWidth="1.8"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z" /></svg>
               <span>
-                {isIsdoc
-                  ? "Načteno přímo z ISDOC souboru — údaje jsou přesné, stačí jen zkontrolovat středisko."
+                {doklad.zdroj === "isdoc"
+                  ? "Načteno přímo z ISDOC souboru — údaje by měly být přesné, stačí jen zkontrolovat středisko."
                   : "Vyplněno automaticky z fotky — zkontroluj a uprav, co nesedí."}
               </span>
             </div>
 
             <div style={{ borderRadius: 10, overflow: "hidden", marginBottom: 12, border: "1px solid var(--card-border)" }}>
-              {isIsdoc ? <IsdocBox /> : PHOTO_SVG}
+              {doklad.zdroj === "isdoc" ? (
+                <IsdocBox url={doklad.drive_file_url} />
+              ) : doklad.drive_file_url ? (
+                <a href={doklad.drive_file_url} target="_blank" rel="noreferrer">
+                  <img src={doklad.drive_file_url} alt="Náhled dokladu" style={{ width: "100%", display: "block" }} />
+                </a>
+              ) : null}
             </div>
 
             <div className="review-grid">
-              <div className="review-field full"><label>Dodavatel</label><input defaultValue="Papírnictví Krejčí s.r.o." /></div>
-              <div className="review-field"><label>Číslo dokladu</label><input defaultValue="2026-114" /></div>
-              <div className="review-field"><label>Datum vystavení</label><input defaultValue="14. 11. 2026" /></div>
-              <div className="review-field"><label>Splatnost</label><input defaultValue="28. 11. 2026" /></div>
+              <div className="review-field full">
+                <label>Dodavatel</label>
+                <input value={doklad.dodavatel ?? ""} onChange={(e) => updateField("dodavatel", e.target.value)} />
+              </div>
+              <div className="review-field">
+                <label>Číslo dokladu</label>
+                <input value={doklad.cislo_dokladu ?? ""} onChange={(e) => updateField("cislo_dokladu", e.target.value)} />
+              </div>
+              <div className="review-field">
+                <label>Datum vystavení</label>
+                <input value={doklad.datum_vystaveni ?? ""} onChange={(e) => updateField("datum_vystaveni", e.target.value)} />
+              </div>
+              <div className="review-field">
+                <label>Splatnost</label>
+                <input value={doklad.splatnost ?? ""} onChange={(e) => updateField("splatnost", e.target.value)} />
+              </div>
               <div className="review-field">
                 <label>Sazba DPH</label>
-                <select><option>21 %</option><option>12 %</option><option>0 %</option></select>
+                <input value={doklad.sazba_dph ?? ""} onChange={(e) => updateField("sazba_dph", Number(e.target.value) || null)} />
               </div>
-              <div className="review-field"><label>Bez DPH</label><input defaultValue="2 049,59 Kč" /></div>
-              <div className="review-field"><label>DPH</label><input defaultValue="430,41 Kč" /></div>
-              <div className="review-field full"><label>Celkem</label><input defaultValue="2 480 Kč" /></div>
+              <div className="review-field">
+                <label>Bez DPH</label>
+                <input value={doklad.zaklad_bez_dph ?? ""} onChange={(e) => updateField("zaklad_bez_dph", Number(e.target.value) || null)} />
+              </div>
+              <div className="review-field">
+                <label>DPH</label>
+                <input value={doklad.dph ?? ""} onChange={(e) => updateField("dph", Number(e.target.value) || null)} />
+              </div>
+              <div className="review-field full">
+                <label>Celkem</label>
+                <input value={doklad.celkem ?? ""} onChange={(e) => updateField("celkem", Number(e.target.value) || null)} />
+              </div>
               <div className="review-field full">
                 <label>Středisko</label>
-                <select><option>Administrativa</option><option>Výroba</option><option>Prodejna</option><option>Marketing</option></select>
+                <select value={doklad.stredisko ?? ""} onChange={(e) => updateField("stredisko", e.target.value)}>
+                  <option value="">Nezařazeno</option>
+                  <option>Administrativa</option>
+                  <option>Výroba</option>
+                  <option>Prodejna</option>
+                  <option>Marketing</option>
+                </select>
               </div>
             </div>
 

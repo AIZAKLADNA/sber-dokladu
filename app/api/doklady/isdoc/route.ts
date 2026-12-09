@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from "next/server";
+import { parseIsdoc } from "@/lib/isdoc";
+import { uploadToDrive } from "@/lib/googleDrive";
+import { getSupabase } from "@/lib/supabase";
+
+export const runtime = "nodejs";
+
+export async function POST(request: NextRequest) {
+  try {
+    const formData = await request.formData();
+    const file = formData.get("file");
+
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: "Chybí soubor." }, { status: 400 });
+    }
+
+    const xml = await file.text();
+    const extracted = parseIsdoc(xml);
+
+    const buffer = Buffer.from(xml, "utf-8");
+    const filename = file.name?.endsWith(".isdoc") || file.name?.endsWith(".xml")
+      ? file.name
+      : `faktura-${Date.now()}.isdoc`;
+    const { fileId, webViewLink } = await uploadToDrive({
+      buffer,
+      filename,
+      mimeType: "application/xml",
+    });
+
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from("doklady")
+      .insert({
+        typ: "faktura",
+        zdroj: "isdoc",
+        dodavatel: extracted.dodavatel,
+        cislo_dokladu: extracted.cislo_dokladu,
+        datum_vystaveni: extracted.datum_vystaveni,
+        splatnost: extracted.splatnost,
+        sazba_dph: extracted.sazba_dph,
+        zaklad_bez_dph: extracted.zaklad_bez_dph,
+        dph: extracted.dph,
+        celkem: extracted.celkem,
+        drive_file_id: fileId,
+        drive_file_url: webViewLink,
+        stav: "ke_kontrole",
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: `Uložení do databáze selhalo: ${error.message}` }, { status: 500 });
+    }
+
+    return NextResponse.json({ doklad: data });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Neznámá chyba při zpracování ISDOC souboru.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
