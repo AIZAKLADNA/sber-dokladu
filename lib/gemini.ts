@@ -1,4 +1,4 @@
-const MODEL = "gemini-2.0-flash-lite";
+const MODEL = "gemini-3.5-flash-lite";
 
 export type ExtractedDoklad = {
   dodavatel: string | null;
