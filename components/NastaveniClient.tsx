@@ -23,6 +23,13 @@ export function NastaveniClient({
   const [poznamky, setPoznamky] = useState<Record<string, string>>(
     Object.fromEntries(strediska.map((s) => [s.id, s.poznamka ?? ""]))
   );
+  const [nazvy, setNazvy] = useState<Record<string, string>>(
+    Object.fromEntries(strediska.map((s) => [s.id, s.nazev]))
+  );
+  const [kody, setKody] = useState<Record<string, string>>(
+    Object.fromEntries(strediska.map((s) => [s.id, s.pohoda_kod ?? ""]))
+  );
+  const [editId, setEditId] = useState<string | null>(null);
   const [mapaLocal, setMapaLocal] = useState<Record<string, string>>(
     Object.fromEntries(mapa.map((m) => [m.dodavatel, m.stredisko]))
   );
@@ -60,6 +67,15 @@ export function NastaveniClient({
     });
   }
 
+  async function ulozitNazevKod(id: string) {
+    await fetch(`/api/strediska/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nazev: nazvy[id], pohoda_kod: kody[id] || null }),
+    });
+    router.refresh();
+  }
+
   async function zmenitStredisko(dodavatel: string, stredisko: string) {
     setMapaLocal((m) => ({ ...m, [dodavatel]: stredisko }));
     await fetch("/api/dodavatele-stredisko", {
@@ -80,24 +96,73 @@ export function NastaveniClient({
 
         {strediska.length > 0 && (
           <div className="settings-list">
-            {strediska.map((s) => (
-              <div className="settings-row" key={s.id}>
-                <span className="nazev">{s.nazev}</span>
-                <input
-                  className="poznamka"
-                  value={poznamky[s.id] ?? ""}
-                  placeholder="poznámka…"
-                  onChange={(e) => setPoznamky((p) => ({ ...p, [s.id]: e.target.value }))}
-                  onBlur={(e) => ulozitPoznamku(s.id, e.target.value)}
-                />
-                <span className="kod">{s.pohoda_kod || "—"}</span>
-                <button className="settings-del" aria-label="Smazat" onClick={() => smazatStredisko(s.id)}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-                  </svg>
-                </button>
-              </div>
-            ))}
+            <div className="settings-head">
+              <span>Název</span>
+              <span>Poznámka</span>
+              <span>Zkratka</span>
+              <span />
+            </div>
+            {strediska.map((s) => {
+              const editing = editId === s.id;
+              return (
+                <div className="settings-row" key={s.id}>
+                  {editing ? (
+                    <input
+                      className="nazev"
+                      value={nazvy[s.id] ?? ""}
+                      onChange={(e) => setNazvy((n) => ({ ...n, [s.id]: e.target.value }))}
+                    />
+                  ) : (
+                    <span className="nazev">{s.nazev}</span>
+                  )}
+                  <input
+                    className="poznamka"
+                    value={poznamky[s.id] ?? ""}
+                    placeholder="poznámka…"
+                    onChange={(e) => setPoznamky((p) => ({ ...p, [s.id]: e.target.value }))}
+                    onBlur={(e) => ulozitPoznamku(s.id, e.target.value)}
+                  />
+                  {editing ? (
+                    <input
+                      className="nazev"
+                      value={kody[s.id] ?? ""}
+                      onChange={(e) => setKody((k) => ({ ...k, [s.id]: e.target.value }))}
+                    />
+                  ) : (
+                    <span className="kod">{s.pohoda_kod || "—"}</span>
+                  )}
+                  <div className="settings-row-actions">
+                    <button
+                      className={`settings-edit ${editing ? "active" : ""}`}
+                      aria-label="Upravit"
+                      onClick={() => {
+                        if (editing) {
+                          ulozitNazevKod(s.id);
+                          setEditId(null);
+                        } else {
+                          setEditId(s.id);
+                        }
+                      }}
+                    >
+                      {editing ? (
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                          <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      ) : (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </button>
+                    <button className="settings-del" aria-label="Smazat" onClick={() => smazatStredisko(s.id)}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                        <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
