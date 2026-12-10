@@ -9,7 +9,7 @@ async function getFaktury(): Promise<DokladRow[]> {
     const supabase = getSupabase();
     const { data, error } = await supabase
       .from("doklady")
-      .select("id, dodavatel, datum_vystaveni, splatnost, celkem, stav, zaplaceno, created_at")
+      .select("id, dodavatel, cislo_dokladu, datum_vystaveni, splatnost, celkem, stav, zaplaceno, created_at")
       .eq("typ", "faktura")
       .order("datum_vystaveni", { ascending: false });
     if (error) throw error;

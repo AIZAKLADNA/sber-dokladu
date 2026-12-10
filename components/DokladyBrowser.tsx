@@ -27,19 +27,49 @@ export function DokladyBrowser({
   const [filter, setFilter] = useState("vse");
   const [i, setI] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [hledani, setHledani] = useState("");
+
+  const hledaniAktivni = hledani.trim().length > 0;
+
+  const vysledkyHledani = useMemo(() => {
+    if (!hledaniAktivni) return [];
+    const q = hledani.trim().toLocaleLowerCase("cs");
+    return months
+      .flatMap((m) => m.rows)
+      .filter(
+        (r) => r.vendor.toLocaleLowerCase("cs").includes(q) || (r.cisloDokladu ?? "").toLocaleLowerCase("cs").includes(q)
+      );
+  }, [months, hledani, hledaniAktivni]);
 
   const month = months[i];
   const visibleRows = useMemo(() => {
-    if (!month) return [];
-    if (filter === "vse") return month.rows;
-    if (filter === "nezaplaceno") return month.rows.filter((r) => r.unpaid);
-    return month.rows.filter((r) => r.status === (
+    const zdroj = hledaniAktivni ? vysledkyHledani : month ? month.rows : [];
+    if (filter === "vse") return zdroj;
+    if (filter === "nezaplaceno") return zdroj.filter((r) => r.unpaid);
+    return zdroj.filter((r) => r.status === (
       filter === "ke_kontrole" ? "pending" : filter === "zpracovano" ? "done" : "exported"
     ));
-  }, [month, filter]);
+  }, [month, filter, hledaniAktivni, vysledkyHledani]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div className="search-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-faint)" strokeWidth="2">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="M15.5 15.5L20 20" strokeLinecap="round" />
+        </svg>
+        <input
+          value={hledani}
+          onChange={(e) => setHledani(e.target.value)}
+          placeholder="Hledat podle dodavatele nebo čísla dokladu…"
+        />
+        {hledaniAktivni && (
+          <button type="button" className="search-clear" onClick={() => setHledani("")} aria-label="Zrušit hledání">
+            ✕
+          </button>
+        )}
+      </div>
+
       <FilterChips options={FAKTURY_FILTERS} active={filter} onChange={setFilter} />
 
       {months.length === 0 ? (
@@ -50,36 +80,44 @@ export function DokladyBrowser({
         </div>
       ) : (
         <>
-          <MonthNav
-            label={month.label}
-            onPrev={() => setI((v) => Math.min(v + 1, months.length - 1))}
-            onNext={() => setI((v) => Math.max(v - 1, 0))}
-            prevDisabled={i >= months.length - 1}
-            nextDisabled={i <= 0}
-            actions={
-              <>
-                {showPohodaExport && (
-                  <a
-                    className="icon-btn primary"
-                    aria-label="Pohoda XML"
-                    data-tooltip="Pohoda XML"
-                    href={`/api/export/pohoda?rok=${month.rok}&mesic=${month.mesic}&typ=${typ ?? "faktura"}`}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v12" strokeLinecap="round" /><path d="M8 11l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 18h16" strokeLinecap="round" /></svg>
-                  </a>
-                )}
-                <button className="icon-btn" aria-label="Přehled PDF" data-tooltip="Přehled PDF" onClick={() => window.print()}>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9V3h12v6" strokeLinecap="round" strokeLinejoin="round" /><rect x="4" y="9" width="16" height="8" rx="1.5" /><path d="M6 14h12v7H6z" /></svg>
-                </button>
-              </>
-            }
-          />
+          {hledaniAktivni ? (
+            <div className="month-nav">
+              <span className="month-nav-label">
+                {vysledkyHledani.length} {vysledkyHledani.length === 1 ? "výsledek" : "výsledků"}
+              </span>
+            </div>
+          ) : (
+            <MonthNav
+              label={month.label}
+              onPrev={() => setI((v) => Math.min(v + 1, months.length - 1))}
+              onNext={() => setI((v) => Math.max(v - 1, 0))}
+              prevDisabled={i >= months.length - 1}
+              nextDisabled={i <= 0}
+              actions={
+                <>
+                  {showPohodaExport && (
+                    <a
+                      className="icon-btn primary"
+                      aria-label="Pohoda XML"
+                      data-tooltip="Pohoda XML"
+                      href={`/api/export/pohoda?rok=${month.rok}&mesic=${month.mesic}&typ=${typ ?? "faktura"}`}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v12" strokeLinecap="round" /><path d="M8 11l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 18h16" strokeLinecap="round" /></svg>
+                    </a>
+                  )}
+                  <button className="icon-btn" aria-label="Přehled PDF" data-tooltip="Přehled PDF" onClick={() => window.print()}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9V3h12v6" strokeLinecap="round" strokeLinejoin="round" /><rect x="4" y="9" width="16" height="8" rx="1.5" /><path d="M6 14h12v7H6z" /></svg>
+                  </button>
+                </>
+              }
+            />
+          )}
           <div className="card">
             <DocsHead />
             <div>
               {visibleRows.length === 0 ? (
                 <p style={{ fontSize: 13, color: "var(--ink-faint)", margin: "8px 0 0" }}>
-                  V tomhle měsíci podle filtru nic není.
+                  {hledaniAktivni ? "Nic takového se nenašlo." : "V tomhle měsíci podle filtru nic není."}
                 </p>
               ) : (
                 visibleRows.map((r) => <DocRow key={r.id} {...r} onClick={() => setOpenId(r.id)} />)

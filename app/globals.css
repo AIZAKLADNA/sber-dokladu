@@ -234,6 +234,21 @@ body {
 }
 .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 800; }
 
+/* ---- vyhledávání ---- */
+.search-row {
+  display: flex; align-items: center; gap: 9px; padding: 11px 13px;
+  background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border); border-radius: 11px;
+}
+.search-row input {
+  flex: 1; border: none; background: none; font-family: inherit; font-size: 13.5px; color: var(--ink);
+}
+.search-row input:focus { outline: none; }
+.search-row input::placeholder { color: var(--ink-faint); }
+.search-clear {
+  background: none; border: none; color: var(--ink-faint); cursor: pointer; font-size: 13px; padding: 2px 4px;
+}
+
 /* ---- filtrovací chipy ---- */
 .filter-row { display: flex; gap: 6px; overflow-x: auto; }
 .chip {

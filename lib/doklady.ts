@@ -5,6 +5,7 @@ import type { DocStatus } from "@/components/DocRow";
 export type DokladRow = {
   id: string;
   dodavatel: string | null;
+  cislo_dokladu: string | null;
   datum_vystaveni: string | null;
   splatnost: string | null;
   celkem: number | null;
@@ -16,6 +17,7 @@ export type DokladRow = {
 export type DocRowView = {
   id: string;
   vendor: string;
+  cisloDokladu: string | null;
   due: string;
   amount: string;
   status: DocStatus;
@@ -34,6 +36,7 @@ export function toRowView(r: DokladRow): DocRowView {
   return {
     id: r.id,
     vendor: r.dodavatel || "Neznámý dodavatel",
+    cisloDokladu: r.cislo_dokladu,
     due: formatDenMesic(r.datum_vystaveni),
     amount: formatCastka(r.celkem),
     status: STAV_TO_STATUS[r.stav],
