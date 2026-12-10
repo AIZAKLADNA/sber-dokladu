@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePredkontace } from "@/lib/usePredkontace";
 
 type Stredisko = { id: string; nazev: string; pohoda_kod: string | null; poznamka: string | null };
 type Mapa = { dodavatel: string; stredisko: string };
@@ -16,6 +17,8 @@ export function NastaveniClient({
   dodavatele: string[];
 }) {
   const router = useRouter();
+  const predkontaceFaktura = usePredkontace("faktura");
+  const predkontaceUctenka = usePredkontace("uctenka");
   const [nazev, setNazev] = useState("");
   const [kod, setKod] = useState("");
   const [poznamka, setPoznamka] = useState("");
@@ -123,11 +126,27 @@ export function NastaveniClient({
                     onBlur={(e) => ulozitPoznamku(s.id, e.target.value)}
                   />
                   {editing ? (
-                    <input
+                    <select
                       className="nazev"
                       value={kody[s.id] ?? ""}
                       onChange={(e) => setKody((k) => ({ ...k, [s.id]: e.target.value }))}
-                    />
+                    >
+                      <option value="">Bez zkratky</option>
+                      <optgroup label="Faktury">
+                        {predkontaceFaktura.map((p) => (
+                          <option key={p.id} value={p.zkratka}>
+                            {p.popis}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Účtenky">
+                        {predkontaceUctenka.map((p) => (
+                          <option key={p.id} value={p.zkratka}>
+                            {p.popis}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
                   ) : (
                     <span className="kod">{s.pohoda_kod || "—"}</span>
                   )}
@@ -177,7 +196,23 @@ export function NastaveniClient({
           </div>
           <div className="review-field">
             <label>Zkratka předkontace v Pohodě</label>
-            <input value={kod} onChange={(e) => setKod(e.target.value)} placeholder="volitelné" />
+            <select value={kod} onChange={(e) => setKod(e.target.value)}>
+              <option value="">Bez zkratky</option>
+              <optgroup label="Faktury">
+                {predkontaceFaktura.map((p) => (
+                  <option key={p.id} value={p.zkratka}>
+                    {p.popis}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Účtenky">
+                {predkontaceUctenka.map((p) => (
+                  <option key={p.id} value={p.zkratka}>
+                    {p.popis}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
           </div>
           <div className="settings-actions">
             <button className="primary" disabled={saving || !nazev.trim()} onClick={pridatStredisko}>
