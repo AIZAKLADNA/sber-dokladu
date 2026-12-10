@@ -18,15 +18,17 @@ export function DocRow({
   amount,
   status,
   unpaid,
+  onClick,
 }: {
   vendor: string;
   due: string;
   amount: string;
   status: DocStatus;
   unpaid?: boolean;
+  onClick?: () => void;
 }) {
   return (
-    <div className="doc-row">
+    <div className="doc-row" onClick={onClick}>
       <span className="due">{due}</span>
       <span className="vendor">{vendor}</span>
       <span className="amount">{amount}</span>

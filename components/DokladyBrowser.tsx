@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { FilterChips } from "@/components/FilterChips";
 import { MonthNav } from "@/components/MonthNav";
 import { DocRow, DocsHead } from "@/components/DocRow";
+import { DokladDetailModal } from "@/components/DokladDetailModal";
 import type { MonthGroup } from "@/lib/doklady";
 
 const FAKTURY_FILTERS = [
@@ -23,6 +24,7 @@ export function DokladyBrowser({
 }) {
   const [filter, setFilter] = useState("vse");
   const [i, setI] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const month = months[i];
   const visibleRows = useMemo(() => {
@@ -55,9 +57,14 @@ export function DokladyBrowser({
             actions={
               <>
                 {showPohodaExport && (
-                  <button className="icon-btn primary" aria-label="Pohoda XML" data-tooltip="Pohoda XML">
+                  <a
+                    className="icon-btn primary"
+                    aria-label="Pohoda XML"
+                    data-tooltip="Pohoda XML"
+                    href={`/api/export/pohoda?rok=${month.rok}&mesic=${month.mesic}`}
+                  >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v12" strokeLinecap="round" /><path d="M8 11l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 18h16" strokeLinecap="round" /></svg>
-                  </button>
+                  </a>
                 )}
                 <button className="icon-btn" aria-label="Přehled PDF" data-tooltip="Přehled PDF" onClick={() => window.print()}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9V3h12v6" strokeLinecap="round" strokeLinejoin="round" /><rect x="4" y="9" width="16" height="8" rx="1.5" /><path d="M6 14h12v7H6z" /></svg>
@@ -73,12 +80,14 @@ export function DokladyBrowser({
                   V tomhle měsíci podle filtru nic není.
                 </p>
               ) : (
-                visibleRows.map((r) => <DocRow key={r.id} {...r} />)
+                visibleRows.map((r) => <DocRow key={r.id} {...r} onClick={() => setOpenId(r.id)} />)
               )}
             </div>
           </div>
         </>
       )}
+
+      {openId && <DokladDetailModal id={openId} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = getSupabase();
+  const { data, error } = await supabase.from("doklady").select("*").eq("id", id).single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  return NextResponse.json({ doklad: data });
+}
+
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const body = await request.json();
@@ -15,6 +26,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "dph",
     "celkem",
     "stredisko",
+    "zaplaceno",
   ] as const;
 
   const update: Record<string, unknown> = {};

@@ -22,7 +22,7 @@ export type DocRowView = {
   unpaid: boolean;
 };
 
-export type MonthGroup = { label: string; rows: DocRowView[] };
+export type MonthGroup = { label: string; rok: number; mesic: number; rows: DocRowView[] };
 
 const STAV_TO_STATUS: Record<DokladRow["stav"], DocStatus> = {
   ke_kontrole: "pending",
@@ -57,6 +57,8 @@ export function groupByMonth(rows: DokladRow[]): MonthGroup[] {
     .sort((a, b) => b.date.getTime() - a.date.getTime())
     .map((b) => ({
       label: monthYearCs(b.date),
+      rok: b.date.getFullYear(),
+      mesic: b.date.getMonth() + 1,
       rows: b.rows
         .sort((a, c) => (c.datum_vystaveni || c.created_at).localeCompare(a.datum_vystaveni || a.created_at))
         .map(toRowView),
