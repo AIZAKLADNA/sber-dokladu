@@ -43,7 +43,7 @@ export function DocRow({
 export function DocsHead() {
   return (
     <div className="docs-head">
-      <span>Splatnost</span>
+      <span data-tooltip="Splatnost">SPL.</span>
       <span>Dodavatel</span>
       <span>Částka</span>
       <span>Stav</span>

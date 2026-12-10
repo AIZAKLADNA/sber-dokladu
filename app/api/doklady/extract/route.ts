@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     const extracted = await extractDokladFromImage(buffer.toString("base64"), mimeType);
 
     const filename = `${typ}-${Date.now()}.jpg`;
-    const { fileId, webViewLink } = await uploadToDrive({ buffer, filename, mimeType });
+    const { fileId, webViewLink, thumbnailLink } = await uploadToDrive({ buffer, filename, mimeType });
 
     const supabase = getSupabase();
     const { data, error } = await supabase
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Uložení do databáze selhalo: ${error.message}` }, { status: 500 });
     }
 
-    return NextResponse.json({ doklad: data });
+    return NextResponse.json({ doklad: { ...data, thumbnail_url: thumbnailLink } });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Neznámá chyba při zpracování dokladu.";
     return NextResponse.json({ error: message }, { status: 500 });
