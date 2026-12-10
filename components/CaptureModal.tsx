@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStrediska } from "@/lib/useStrediska";
+import { usePredkontace } from "@/lib/usePredkontace";
 
 type Step = "type" | "loading" | "review" | "error";
 
@@ -17,6 +18,7 @@ type Doklad = {
   dph: number | null;
   celkem: number | null;
   stredisko: string | null;
+  predkontace_kod: string | null;
   zdroj: "foto" | "soubor" | "isdoc";
   drive_file_url: string | null;
   thumbnail_url: string | null;
@@ -45,6 +47,7 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
   const strediska = useStrediska();
   const [step, setStep] = useState<Step>("type");
   const [docType, setDocType] = useState<"faktura" | "uctenka">("faktura");
+  const predkontace = usePredkontace(docType);
   const [loadingLabel, setLoadingLabel] = useState("Rozpoznávám údaje z fotky…");
   const [errorMsg, setErrorMsg] = useState("");
   const [doklad, setDoklad] = useState<Doklad | null>(null);
@@ -258,6 +261,20 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                   {strediska.map((s) => (
                     <option key={s.id} value={s.nazev}>
                       {s.nazev}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="review-field full">
+                <label>Předkontace</label>
+                <select
+                  value={doklad.predkontace_kod ?? ""}
+                  onChange={(e) => updateField("predkontace_kod", e.target.value || null)}
+                >
+                  <option value="">Nevybráno</option>
+                  {predkontace.map((p) => (
+                    <option key={p.id} value={p.zkratka}>
+                      {p.popis}
                     </option>
                   ))}
                 </select>

@@ -15,10 +15,10 @@ export type PohodaFaktura = {
   zaklad_bez_dph: number | null;
   dph: number | null;
   celkem: number | null;
-  predkontace_kod?: string | null; // zkratka předkontace v Pohodě (podle střediska)
+  predkontace_kod?: string | null; // zkratka předkontace v Pohodě, vybraná ručně na dokladu
 };
 
-function xmlEscape(value: string): string {
+export function xmlEscape(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -27,14 +27,14 @@ function xmlEscape(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function sazbaNazev(sazba: number | null): "high" | "low" | "none" {
+export function sazbaNazev(sazba: number | null): "high" | "low" | "none" {
   if (sazba == null) return "high";
   if (sazba >= 20) return "high";
   if (sazba > 0) return "low";
   return "none";
 }
 
-function castka(v: number | null): string {
+export function castka(v: number | null): string {
   return (v ?? 0).toFixed(2);
 }
 
