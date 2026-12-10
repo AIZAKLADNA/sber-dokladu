@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { parseIsdoc } from "@/lib/isdoc";
 import { uploadToDrive } from "@/lib/googleDrive";
 import { getSupabase } from "@/lib/supabase";
+import { buildDokladFilename } from "@/lib/filename";
 
 export const runtime = "nodejs";
 
@@ -18,9 +19,12 @@ export async function POST(request: NextRequest) {
     const extracted = parseIsdoc(xml);
 
     const buffer = Buffer.from(xml, "utf-8");
-    const filename = file.name?.endsWith(".isdoc") || file.name?.endsWith(".xml")
-      ? file.name
-      : `faktura-${Date.now()}.isdoc`;
+    const filename = buildDokladFilename({
+      cisloDokladu: extracted.cislo_dokladu,
+      dodavatel: extracted.dodavatel,
+      typ: "faktura",
+      pripona: "isdoc",
+    });
     const { fileId, webViewLink } = await uploadToDrive({
       buffer,
       filename,

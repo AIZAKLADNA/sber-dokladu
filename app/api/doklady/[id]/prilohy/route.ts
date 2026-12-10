@@ -3,6 +3,7 @@ import { compressDokladImage } from "@/lib/image";
 import { uploadToDrive } from "@/lib/googleDrive";
 import { getSupabase } from "@/lib/supabase";
 import { extractDokladFromImage } from "@/lib/gemini";
+import { buildDokladZaklad } from "@/lib/filename";
 
 export const runtime = "nodejs";
 
@@ -20,13 +21,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { buffer, mimeType } = await compressDokladImage(original);
 
     const supabase = getSupabase();
-    const { count } = await supabase
-      .from("doklad_prilohy")
-      .select("id", { count: "exact", head: true })
-      .eq("doklad_id", id);
+    const [{ count }, { data: doklad }] = await Promise.all([
+      supabase.from("doklad_prilohy").select("id", { count: "exact", head: true }).eq("doklad_id", id),
+      supabase.from("doklady").select("cislo_dokladu, dodavatel, typ").eq("id", id).single(),
+    ]);
     const poradi = (count ?? 0) + 2; // stránka 1 je hlavní soubor dokladu
 
-    const filename = `priloha-${id}-${poradi}.jpg`;
+    const zaklad = buildDokladZaklad({
+      cisloDokladu: doklad?.cislo_dokladu ?? null,
+      dodavatel: doklad?.dodavatel ?? null,
+      typ: doklad?.typ ?? "doklad",
+    });
+    const filename = `${zaklad}_s${poradi}.jpg`;
     const { webViewLink } = await uploadToDrive({ buffer, filename, mimeType });
 
     const { data, error } = await supabase
