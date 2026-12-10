@@ -198,6 +198,10 @@ export function NastaveniClient({
           <p style={{ fontSize: 13, color: "var(--ink-faint)", margin: "10px 0 0" }}>Zatím žádní dodavatelé.</p>
         ) : (
           <div className="settings-dodavatele">
+            <div className="settings-dod-head">
+              <span>Název</span>
+              <span>Středisko</span>
+            </div>
             {dodavatele.map((d) => (
               <div className="settings-dod-row" key={d}>
                 <span className="nazev">{d}</span>
