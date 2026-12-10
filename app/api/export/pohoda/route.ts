@@ -20,12 +20,15 @@ export async function GET(request: NextRequest) {
   const to = toDate.toISOString().slice(0, 10);
 
   const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from("doklady")
-    .select("id, cislo_dokladu, dodavatel, datum_vystaveni, splatnost, sazba_dph, zaklad_bez_dph, dph, celkem")
-    .eq("typ", typ)
-    .gte("datum_vystaveni", from)
-    .lt("datum_vystaveni", to);
+  const [{ data, error }, { data: strediskaData }] = await Promise.all([
+    supabase
+      .from("doklady")
+      .select("id, cislo_dokladu, dodavatel, datum_vystaveni, splatnost, sazba_dph, zaklad_bez_dph, dph, celkem, stredisko")
+      .eq("typ", typ)
+      .gte("datum_vystaveni", from)
+      .lt("datum_vystaveni", to),
+    supabase.from("strediska").select("nazev, pohoda_kod"),
+  ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -35,7 +38,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: `Za tenhle měsíc nejsou žádné ${nazev} k exportu.` }, { status: 404 });
   }
 
-  const xml = buildPohodaDataPack(data as PohodaFaktura[]);
+  const kodPodleStrediska = new Map((strediskaData ?? []).map((s) => [s.nazev, s.pohoda_kod]));
+  const faktury: PohodaFaktura[] = data.map((d) => ({
+    ...d,
+    predkontace_kod: d.stredisko ? kodPodleStrediska.get(d.stredisko) ?? null : null,
+  }));
+
+  const xml = buildPohodaDataPack(faktury);
   const encoded = iconv.encode(xml, "win1250");
 
   await supabase

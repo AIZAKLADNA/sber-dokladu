@@ -28,6 +28,17 @@ export async function POST(request: NextRequest) {
     });
 
     const supabase = getSupabase();
+
+    let stredisko: string | null = null;
+    if (extracted.dodavatel) {
+      const { data: mapovani } = await supabase
+        .from("dodavatele_stredisko")
+        .select("stredisko")
+        .eq("dodavatel", extracted.dodavatel)
+        .maybeSingle();
+      stredisko = mapovani?.stredisko ?? null;
+    }
+
     const { data, error } = await supabase
       .from("doklady")
       .insert({
@@ -41,6 +52,7 @@ export async function POST(request: NextRequest) {
         zaklad_bez_dph: extracted.zaklad_bez_dph,
         dph: extracted.dph,
         celkem: extracted.celkem,
+        stredisko,
         drive_file_id: fileId,
         drive_file_url: webViewLink,
         stav: "ke_kontrole",

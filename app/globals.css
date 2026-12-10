@@ -334,13 +334,39 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .review-field input:focus, .review-field select:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
-.capture-actions { display: flex; gap: 10px; margin-top: 14px; }
-.capture-actions button {
+.capture-actions, .settings-actions { display: flex; gap: 10px; margin-top: 14px; }
+.capture-actions button, .settings-actions button {
   flex: 1; font-family: inherit; font-size: 13px; font-weight: 700; padding: 11px; border-radius: 8px; border: none; cursor: pointer;
 }
-.capture-actions .ghost { background: var(--purple-pale); color: var(--purple); }
-.capture-actions .primary { background: var(--orange); color: #fff; }
-.capture-actions .primary:hover { background: #e3a06a; }
+.capture-actions .ghost, .settings-actions .ghost { background: var(--purple-pale); color: var(--purple); }
+.capture-actions .primary, .settings-actions .primary { background: var(--orange); color: #fff; }
+.capture-actions .primary:hover, .settings-actions .primary:hover { background: #e3a06a; }
+
+/* ---- nastavení: střediska a dodavatelé ---- */
+.settings-actions { margin-top: 0; }
+.settings-actions button { flex: none; padding: 11px 16px; }
+.settings-form { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; align-items: end; margin-top: 12px; }
+.settings-list { display: flex; flex-direction: column; }
+.settings-row {
+  display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; align-items: center;
+  padding: 9px 0; border-top: 1px solid var(--line);
+}
+.settings-row:first-of-type { border-top: none; }
+.settings-row .nazev { font-size: 13px; font-weight: 700; color: var(--ink); }
+.settings-row .kod { font-size: 12px; font-weight: 600; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.settings-del {
+  width: 26px; height: 26px; border-radius: 999px; border: none; cursor: pointer;
+  background: rgba(201, 106, 79, 0.12); color: var(--brick); display: flex; align-items: center; justify-content: center;
+}
+.settings-del:hover { background: rgba(201, 106, 79, 0.22); }
+.settings-dodavatele { display: flex; flex-direction: column; }
+.settings-dod-row {
+  display: grid; grid-template-columns: 1fr 180px; gap: 10px; align-items: center;
+  padding: 8px 0; border-top: 1px solid var(--line);
+}
+.settings-dod-row:first-of-type { border-top: none; }
+.settings-dod-row .nazev { font-size: 12.8px; font-weight: 600; color: var(--ink); }
+.settings-dod-row select { font-size: 12.5px; }
 
 /* ---- rozbalovací měsíce (jen Hodiny zatím nejsou, ale třída se hodí jinde) ---- */
 .chev { color: var(--ink-faint); transition: transform 0.15s; }

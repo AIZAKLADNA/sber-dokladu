@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useStrediska } from "@/lib/useStrediska";
 
 type Step = "type" | "loading" | "review" | "error";
 
@@ -41,6 +42,7 @@ function NahledOdkaz({ url }: { url: string | null }) {
 
 export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
+  const strediska = useStrediska();
   const [step, setStep] = useState<Step>("type");
   const [docType, setDocType] = useState<"faktura" | "uctenka">("faktura");
   const [loadingLabel, setLoadingLabel] = useState("Rozpoznávám údaje z fotky…");
@@ -253,10 +255,11 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                 <label>Středisko</label>
                 <select value={doklad.stredisko ?? ""} onChange={(e) => updateField("stredisko", e.target.value)}>
                   <option value="">Nezařazeno</option>
-                  <option>Administrativa</option>
-                  <option>Výroba</option>
-                  <option>Prodejna</option>
-                  <option>Marketing</option>
+                  {strediska.map((s) => (
+                    <option key={s.id} value={s.nazev}>
+                      {s.nazev}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useStrediska } from "@/lib/useStrediska";
 
 type FullDoklad = {
   id: string;
@@ -22,6 +23,7 @@ type FullDoklad = {
 
 export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => void }) {
   const router = useRouter();
+  const strediska = useStrediska();
   const [doklad, setDoklad] = useState<FullDoklad | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -151,10 +153,11 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
                 <label>Středisko</label>
                 <select value={doklad.stredisko ?? ""} onChange={(e) => updateField("stredisko", e.target.value)}>
                   <option value="">Nezařazeno</option>
-                  <option>Administrativa</option>
-                  <option>Výroba</option>
-                  <option>Prodejna</option>
-                  <option>Marketing</option>
+                  {strediska.map((s) => (
+                    <option key={s.id} value={s.nazev}>
+                      {s.nazev}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

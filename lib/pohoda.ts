@@ -15,6 +15,7 @@ export type PohodaFaktura = {
   zaklad_bez_dph: number | null;
   dph: number | null;
   celkem: number | null;
+  predkontace_kod?: string | null; // zkratka předkontace v Pohodě (podle střediska)
 };
 
 function xmlEscape(value: string): string {
@@ -45,6 +46,9 @@ function oneInvoiceItem(f: PohodaFaktura, index: number): string {
   const sazba = sazbaNazev(f.sazba_dph);
   const zaklad = castka(f.zaklad_bez_dph);
   const dphCastka = castka(f.dph);
+  const predkontace = f.predkontace_kod
+    ? `\n        <inv:accounting>\n          <typ:ids>${xmlEscape(f.predkontace_kod)}</typ:ids>\n        </inv:accounting>`
+    : "";
 
   return `
   <dat:dataPackItem version="2.0" id="dokl-${index}">
@@ -55,7 +59,7 @@ function oneInvoiceItem(f: PohodaFaktura, index: number): string {
         <inv:originalDocument>${symVar}</inv:originalDocument>
         <inv:date>${datum}</inv:date>
         <inv:dateTax>${datum}</inv:dateTax>
-        <inv:dateDue>${splatnost}</inv:dateDue>
+        <inv:dateDue>${splatnost}</inv:dateDue>${predkontace}
         <inv:partnerIdentity>
           <typ:address>
             <typ:company>${dodavatel}</typ:company>
