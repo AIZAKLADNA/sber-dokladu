@@ -93,8 +93,8 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
               <a href={doklad.drive_file_url ?? undefined} target="_blank" rel="noreferrer">
                 <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "11px 13px", background: "var(--purple-pale)", borderRadius: 10 }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.8">
-                    <circle cx="12" cy="12" r="9" />
-                    <circle cx="12" cy="12" r="3" />
+                    <circle cx="10.5" cy="10.5" r="6.5" />
+                    <path d="M15.5 15.5L20 20" strokeLinecap="round" />
                   </svg>
                   <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Náhled dokladu</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="2" style={{ marginLeft: "auto" }}>

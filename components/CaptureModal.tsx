@@ -25,8 +25,8 @@ function NahledOdkaz({ url }: { url: string | null }) {
   const row = (
     <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "11px 13px", background: "var(--purple-pale)", borderRadius: 10 }}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.8">
-        <circle cx="12" cy="12" r="9" />
-        <circle cx="12" cy="12" r="3" />
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="M15.5 15.5L20 20" strokeLinecap="round" />
       </svg>
       <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Náhled dokladu</span>
       {url && (
