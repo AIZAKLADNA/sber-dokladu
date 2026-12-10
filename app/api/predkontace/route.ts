@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   const agendaParam = request.nextUrl.searchParams.get("agenda");
   const agenda = agendaParam === "uctenka" ? "uctenka" : "faktura";
