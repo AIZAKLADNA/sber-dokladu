@@ -89,36 +89,19 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
 
         {!loading && doklad && (
           <>
-            <div style={{ borderRadius: 10, overflow: "hidden", marginBottom: 12, border: "1px solid var(--card-border)" }}>
-              {doklad.zdroj === "isdoc" ? (
-                <a href={doklad.drive_file_url ?? undefined} target="_blank" rel="noreferrer">
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 16, background: "var(--purple-pale)" }}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.6"><path d="M6 3h9l3 3v15H6z" strokeLinejoin="round" /></svg>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Otevřít ISDOC na Disku</span>
-                  </div>
-                </a>
-              ) : doklad.thumbnail_url ? (
-                <a href={doklad.drive_file_url ?? undefined} target="_blank" rel="noreferrer">
-                  <img src={doklad.thumbnail_url} alt="Náhled dokladu" style={{ width: "100%", display: "block" }} />
-                </a>
-              ) : (
-                (() => {
-                  const content = (
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 16, background: "var(--purple-pale)" }}>
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.6">
-                        <path d="M4 7h3l2-3h6l2 3h3v12H4z" strokeLinejoin="round" />
-                        <circle cx="12" cy="13" r="3.2" />
-                      </svg>
-                      <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--purple)" }}>
-                        {doklad.drive_file_url ? "Náhled zatím není k dispozici — otevřít na Disku" : "Náhled zatím není k dispozici"}
-                      </span>
-                    </div>
-                  );
-                  return doklad.drive_file_url ? (
-                    <a href={doklad.drive_file_url} target="_blank" rel="noreferrer">{content}</a>
-                  ) : content;
-                })()
-              )}
+            <div style={{ marginBottom: 12 }}>
+              <a href={doklad.drive_file_url ?? undefined} target="_blank" rel="noreferrer">
+                <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "11px 13px", background: "var(--purple-pale)", borderRadius: 10 }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.8">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Náhled dokladu</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="2" style={{ marginLeft: "auto" }}>
+                    <path d="M7 17L17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              </a>
             </div>
 
             <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>

@@ -21,36 +21,22 @@ type Doklad = {
   thumbnail_url: string | null;
 };
 
-function PhotoPlaceholder({ url }: { url: string | null }) {
-  const content = (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 16, background: "var(--purple-pale)" }}>
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.6">
-        <path d="M4 7h3l2-3h6l2 3h3v12H4z" strokeLinejoin="round" />
-        <circle cx="12" cy="13" r="3.2" />
+function NahledOdkaz({ url }: { url: string | null }) {
+  const row = (
+    <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "11px 13px", background: "var(--purple-pale)", borderRadius: 10 }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.8">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="3" />
       </svg>
-      <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--purple)" }}>
-        {url ? "Náhled zatím není k dispozici — otevřít na Disku" : "Náhled zatím není k dispozici"}
-      </span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Náhled dokladu</span>
+      {url && (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="2" style={{ marginLeft: "auto" }}>
+          <path d="M7 17L17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
     </div>
   );
-  return url ? <a href={url} target="_blank" rel="noreferrer">{content}</a> : content;
-}
-
-function IsdocBox({ url }: { url: string | null }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 16, background: "var(--purple-pale)" }}>
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.6">
-        <path d="M6 3h9l3 3v15H6z" strokeLinejoin="round" />
-        <path d="M9.5 15l2 2 3-4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>ISDOC soubor</div>
-        <div style={{ fontSize: 11, color: "var(--ink-faint)" }}>
-          {url ? <a href={url} target="_blank" rel="noreferrer">Otevřít na Disku</a> : "Načteno přímo ze souboru"}
-        </div>
-      </div>
-    </div>
-  );
+  return url ? <a href={url} target="_blank" rel="noreferrer">{row}</a> : row;
 }
 
 export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -226,16 +212,8 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
               </span>
             </div>
 
-            <div style={{ borderRadius: 10, overflow: "hidden", marginBottom: 12, border: "1px solid var(--card-border)" }}>
-              {doklad.zdroj === "isdoc" ? (
-                <IsdocBox url={doklad.drive_file_url} />
-              ) : doklad.thumbnail_url ? (
-                <a href={doklad.drive_file_url ?? undefined} target="_blank" rel="noreferrer">
-                  <img src={doklad.thumbnail_url} alt="Náhled dokladu" style={{ width: "100%", display: "block" }} />
-                </a>
-              ) : (
-                <PhotoPlaceholder url={doklad.drive_file_url} />
-              )}
+            <div style={{ marginBottom: 12 }}>
+              <NahledOdkaz url={doklad.drive_file_url} />
             </div>
 
             <div className="review-grid">

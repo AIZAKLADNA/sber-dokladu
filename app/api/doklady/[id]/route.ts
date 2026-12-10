@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
-import { getDriveThumbnail } from "@/lib/googleDrive";
-
-export const runtime = "nodejs";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -13,12 +10,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
 
-  let thumbnail_url: string | null = null;
-  if (data.drive_file_id && data.zdroj !== "isdoc") {
-    thumbnail_url = await getDriveThumbnail(data.drive_file_id);
-  }
-
-  return NextResponse.json({ doklad: { ...data, thumbnail_url } });
+  return NextResponse.json({ doklad: data });
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
