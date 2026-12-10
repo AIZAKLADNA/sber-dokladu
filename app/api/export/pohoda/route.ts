@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import iconv from "iconv-lite";
 import { getSupabase } from "@/lib/supabase";
 import { buildPohodaDataPack, type PohodaFaktura } from "@/lib/pohoda";
-import { buildPohodaIntDocPack, type PohodaUctenka } from "@/lib/pohodaIntDoc";
 
 export const runtime = "nodejs";
 
@@ -36,10 +35,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: `Za tenhle měsíc nejsou žádné ${nazev} k exportu.` }, { status: 404 });
   }
 
-  const xml =
-    typ === "uctenka"
-      ? buildPohodaIntDocPack(data as PohodaUctenka[])
-      : buildPohodaDataPack(data as PohodaFaktura[]);
+  const xml = buildPohodaDataPack(data as PohodaFaktura[], typ === "uctenka" ? "commitment" : "receivedInvoice");
   const encoded = iconv.encode(xml, "win1250");
 
   await supabase

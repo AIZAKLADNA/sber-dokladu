@@ -40,10 +40,14 @@ export function DocRow({
   );
 }
 
-export function DocsHead() {
+export function DocsHead({ typ }: { typ?: "faktura" | "uctenka" }) {
   return (
     <div className="docs-head">
-      <span data-tooltip="Splatnost">SPL.</span>
+      {typ === "uctenka" ? (
+        <span data-tooltip="Datum">DAT.</span>
+      ) : (
+        <span data-tooltip="Splatnost">SPL.</span>
+      )}
       <span>Dodavatel</span>
       <span>Částka</span>
       <span>Stav</span>

@@ -75,7 +75,7 @@ export function DokladyBrowser({
             }
           />
           <div className="card">
-            <DocsHead />
+            <DocsHead typ={typ} />
             <div>
               {visibleRows.length === 0 ? (
                 <p style={{ fontSize: 13, color: "var(--ink-faint)", margin: "8px 0 0" }}>

@@ -34,7 +34,7 @@ export function toRowView(r: DokladRow): DocRowView {
   return {
     id: r.id,
     vendor: r.dodavatel || "Neznámý dodavatel",
-    due: formatDenMesic(r.splatnost),
+    due: formatDenMesic(r.splatnost || r.datum_vystaveni),
     amount: formatCastka(r.celkem),
     status: STAV_TO_STATUS[r.stav],
     unpaid: !r.zaplaceno,

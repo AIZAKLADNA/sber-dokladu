@@ -38,7 +38,7 @@ export function castka(v: number | null): string {
   return (v ?? 0).toFixed(2);
 }
 
-function oneInvoiceItem(f: PohodaFaktura, index: number): string {
+function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedInvoice" | "commitment"): string {
   const symVar = xmlEscape(f.cislo_dokladu || `DOKLAD${index}`);
   const dodavatel = xmlEscape(f.dodavatel || "Neznámý dodavatel");
   const datum = f.datum_vystaveni || "";
@@ -54,7 +54,7 @@ function oneInvoiceItem(f: PohodaFaktura, index: number): string {
   <dat:dataPackItem version="2.0" id="dokl-${index}">
     <inv:invoice version="2.0">
       <inv:invoiceHeader>
-        <inv:invoiceType>receivedInvoice</inv:invoiceType>
+        <inv:invoiceType>${invoiceType}</inv:invoiceType>
         <inv:symVar>${symVar}</inv:symVar>
         <inv:originalDocument>${symVar}</inv:originalDocument>
         <inv:date>${datum}</inv:date>
@@ -95,14 +95,18 @@ function oneInvoiceItem(f: PohodaFaktura, index: number): string {
   </dat:dataPackItem>`;
 }
 
-export function buildPohodaDataPack(faktury: PohodaFaktura[]): string {
+export function buildPohodaDataPack(
+  faktury: PohodaFaktura[],
+  invoiceType: "receivedInvoice" | "commitment" = "receivedInvoice"
+): string {
   const ico = process.env.POHODA_ICO;
   const icoAttr = ico ? ` ico="${xmlEscape(ico)}"` : "";
 
-  const items = faktury.map((f, i) => oneInvoiceItem(f, i + 1)).join("");
+  const items = faktury.map((f, i) => oneInvoiceItem(f, i + 1, invoiceType)).join("");
+  const popis = invoiceType === "commitment" ? "účtenek (ostatní závazky)" : "přijatých faktur";
 
   return `<?xml version="1.0" encoding="Windows-1250"?>
-<dat:dataPack version="2.0" id="sber-dokladu-${Date.now()}" application="Sběr dokladů" note="Import přijatých faktur ze Sběru dokladů"${icoAttr}
+<dat:dataPack version="2.0" id="sber-dokladu-${Date.now()}" application="Sběr dokladů" note="Import ${popis} ze Sběru dokladů"${icoAttr}
   xmlns:dat="http://www.stormware.cz/schema/version_2/data.xsd"
   xmlns:inv="http://www.stormware.cz/schema/version_2/invoice.xsd"
   xmlns:typ="http://www.stormware.cz/schema/version_2/type.xsd">${items}

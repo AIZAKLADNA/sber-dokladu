@@ -234,10 +234,12 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                 <label>Datum vystavení</label>
                 <input value={doklad.datum_vystaveni ?? ""} onChange={(e) => updateField("datum_vystaveni", e.target.value)} />
               </div>
-              <div className="review-field">
-                <label>Splatnost</label>
-                <input value={doklad.splatnost ?? ""} onChange={(e) => updateField("splatnost", e.target.value)} />
-              </div>
+              {docType === "faktura" && (
+                <div className="review-field">
+                  <label>Splatnost</label>
+                  <input value={doklad.splatnost ?? ""} onChange={(e) => updateField("splatnost", e.target.value)} />
+                </div>
+              )}
               <div className="review-field">
                 <label>Sazba DPH</label>
                 <input value={doklad.sazba_dph ?? ""} onChange={(e) => updateField("sazba_dph", Number(e.target.value) || null)} />
