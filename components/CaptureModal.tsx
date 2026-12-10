@@ -35,6 +35,7 @@ type Doklad = {
   celkem: number | null;
   stredisko: string | null;
   predkontace_kod: string | null;
+  uctenka_zpusob: "zavazek" | "pokladna" | null;
   zdroj: "foto" | "soubor" | "isdoc";
   drive_file_url: string | null;
   thumbnail_url: string | null;
@@ -416,6 +417,18 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                   ))}
                 </select>
               </div>
+              {docType === "uctenka" && (
+                <div className="review-field full">
+                  <label>Kam účtenka patří</label>
+                  <select
+                    value={doklad.uctenka_zpusob ?? "zavazek"}
+                    onChange={(e) => updateField("uctenka_zpusob", e.target.value as "zavazek" | "pokladna")}
+                  >
+                    <option value="zavazek">Ostatní závazky</option>
+                    <option value="pokladna">Pokladna (placeno hotově hned)</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             <div className="capture-actions">

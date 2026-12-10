@@ -33,6 +33,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "celkem",
     "stredisko",
     "predkontace_kod",
+    "uctenka_zpusob",
     "zaplaceno",
   ] as const;
 

@@ -25,6 +25,7 @@ type FullDoklad = {
   celkem: number | null;
   stredisko: string | null;
   predkontace_kod: string | null;
+  uctenka_zpusob: "zavazek" | "pokladna" | null;
   zaplaceno: boolean;
   stav: string;
   zdroj: string;
@@ -294,6 +295,18 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
                   ))}
                 </select>
               </div>
+              {doklad.typ === "uctenka" && (
+                <div className="review-field full">
+                  <label>Kam účtenka patří</label>
+                  <select
+                    value={doklad.uctenka_zpusob ?? "zavazek"}
+                    onChange={(e) => updateField("uctenka_zpusob", e.target.value as "zavazek" | "pokladna")}
+                  >
+                    <option value="zavazek">Ostatní závazky</option>
+                    <option value="pokladna">Pokladna (placeno hotově hned)</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             <div className="capture-actions">

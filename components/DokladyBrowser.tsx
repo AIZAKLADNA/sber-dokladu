@@ -95,7 +95,27 @@ export function DokladyBrowser({
               nextDisabled={i <= 0}
               actions={
                 <>
-                  {showPohodaExport && (
+                  {showPohodaExport && typ === "uctenka" && (
+                    <>
+                      <a
+                        className="icon-btn primary"
+                        aria-label="Export - Ostatní závazky"
+                        data-tooltip="Export - Ostatní závazky"
+                        href={`/api/export/pohoda?rok=${month.rok}&mesic=${month.mesic}&typ=uctenka&zpusob=zavazek`}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v12" strokeLinecap="round" /><path d="M8 11l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 18h16" strokeLinecap="round" /></svg>
+                      </a>
+                      <a
+                        className="icon-btn primary"
+                        aria-label="Export - Pokladna"
+                        data-tooltip="Export - Pokladna"
+                        href={`/api/export/pohoda?rok=${month.rok}&mesic=${month.mesic}&typ=uctenka&zpusob=pokladna`}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="7" width="18" height="12" rx="1.5" /><path d="M3 10h18M8 15h3" strokeLinecap="round" /></svg>
+                      </a>
+                    </>
+                  )}
+                  {showPohodaExport && typ !== "uctenka" && (
                     <a
                       className="icon-btn primary"
                       aria-label="Pohoda XML"
