@@ -1,21 +1,18 @@
 import { google } from "googleapis";
 import { Readable } from "stream";
 
-function getAuth() {
-  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const key = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
-  if (!email || !key) {
+function getOAuthClient() {
+  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+  const refreshToken = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
+  if (!clientId || !clientSecret || !refreshToken) {
     throw new Error(
-      "Chybí proměnná prostředí GOOGLE_SERVICE_ACCOUNT_EMAIL nebo GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY."
+      "Chybí proměnná prostředí GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET nebo GOOGLE_OAUTH_REFRESH_TOKEN."
     );
   }
-  return new google.auth.JWT({
-    email,
-    // Ve Vercelu se znaky \n v proměnné prostředí ukládají jako doslovné
-    // dva znaky "\" a "n" – je potřeba je převést zpět na skutečný nový řádek.
-    key: key.replace(/\\n/g, "\n"),
-    scopes: ["https://www.googleapis.com/auth/drive.file"],
-  });
+  const client = new google.auth.OAuth2(clientId, clientSecret);
+  client.setCredentials({ refresh_token: refreshToken });
+  return client;
 }
 
 export async function uploadToDrive(params: {
@@ -28,7 +25,7 @@ export async function uploadToDrive(params: {
     throw new Error("Chybí proměnná prostředí GOOGLE_DRIVE_FOLDER_ID.");
   }
 
-  const drive = google.drive({ version: "v3", auth: getAuth() });
+  const drive = google.drive({ version: "v3", auth: getOAuthClient() });
 
   const res = await drive.files.create({
     requestBody: {
