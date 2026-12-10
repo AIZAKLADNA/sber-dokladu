@@ -101,7 +101,7 @@ export function buildPohodaDataPack(faktury: PohodaFaktura[]): string {
   const items = faktury.map((f, i) => oneInvoiceItem(f, i + 1)).join("");
 
   return `<?xml version="1.0" encoding="Windows-1250"?>
-<dat:dataPack version="2.0" id="sber-dokladu-${Date.now()}" application="Sběr dokladů"${icoAttr}
+<dat:dataPack version="2.0" id="sber-dokladu-${Date.now()}" application="Sběr dokladů" note="Import přijatých faktur ze Sběru dokladů"${icoAttr}
   xmlns:dat="http://www.stormware.cz/schema/version_2/data.xsd"
   xmlns:inv="http://www.stormware.cz/schema/version_2/invoice.xsd"
   xmlns:typ="http://www.stormware.cz/schema/version_2/type.xsd">${items}
