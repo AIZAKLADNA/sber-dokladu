@@ -10,6 +10,8 @@ type Step = "type" | "loading" | "review" | "error";
 type Doklad = {
   id: string;
   dodavatel: string | null;
+  ico: string | null;
+  dic: string | null;
   cislo_dokladu: string | null;
   datum_vystaveni: string | null;
   splatnost: string | null;
@@ -225,6 +227,14 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
               <div className="review-field full">
                 <label>Dodavatel</label>
                 <input value={doklad.dodavatel ?? ""} onChange={(e) => updateField("dodavatel", e.target.value)} />
+              </div>
+              <div className="review-field">
+                <label>IČO</label>
+                <input value={doklad.ico ?? ""} onChange={(e) => updateField("ico", e.target.value)} />
+              </div>
+              <div className="review-field">
+                <label>DIČ</label>
+                <input value={doklad.dic ?? ""} onChange={(e) => updateField("dic", e.target.value)} />
               </div>
               <div className="review-field">
                 <label>Číslo dokladu</label>

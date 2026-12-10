@@ -9,6 +9,8 @@
 export type PohodaFaktura = {
   cislo_dokladu: string | null;
   dodavatel: string | null;
+  ico?: string | null; // IČO dodavatele
+  dic?: string | null; // DIČ dodavatele
   datum_vystaveni: string | null; // YYYY-MM-DD
   splatnost: string | null; // YYYY-MM-DD
   sazba_dph: number | null;
@@ -49,6 +51,8 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
   const predkontace = f.predkontace_kod
     ? `\n        <inv:accounting>\n          <typ:ids>${xmlEscape(f.predkontace_kod)}</typ:ids>\n        </inv:accounting>`
     : "";
+  const icoRadek = f.ico ? `\n            <typ:ico>${xmlEscape(f.ico)}</typ:ico>` : "";
+  const dicRadek = f.dic ? `\n            <typ:dic>${xmlEscape(f.dic)}</typ:dic>` : "";
 
   return `
   <dat:dataPackItem version="2.0" id="dokl-${index}">
@@ -62,7 +66,7 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
         <inv:dateDue>${splatnost}</inv:dateDue>${predkontace}
         <inv:partnerIdentity>
           <typ:address>
-            <typ:company>${dodavatel}</typ:company>
+            <typ:company>${dodavatel}</typ:company>${icoRadek}${dicRadek}
           </typ:address>
         </inv:partnerIdentity>
         <inv:paymentType>

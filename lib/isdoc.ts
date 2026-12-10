@@ -20,6 +20,15 @@ export function parseIsdoc(xml: string): ExtractedDoklad {
     invoice?.AccountingSupplierParty?.Party?.PartyIdentification?.Name ??
     null;
 
+  const ico: string | null =
+    invoice?.AccountingSupplierParty?.Party?.PartyIdentification?.ID != null
+      ? String(invoice.AccountingSupplierParty.Party.PartyIdentification.ID)
+      : null;
+  const dic: string | null =
+    invoice?.AccountingSupplierParty?.Party?.PartyTaxScheme?.CompanyID != null
+      ? String(invoice.AccountingSupplierParty.Party.PartyTaxScheme.CompanyID)
+      : null;
+
   const cislo_dokladu: string | null = invoice?.ID != null ? String(invoice.ID) : null;
   const datum_vystaveni: string | null = invoice?.IssueDate ?? null;
   const splatnost: string | null = invoice?.DueDate ?? null;
@@ -44,6 +53,8 @@ export function parseIsdoc(xml: string): ExtractedDoklad {
 
   return {
     dodavatel,
+    ico,
+    dic,
     cislo_dokladu,
     datum_vystaveni,
     splatnost,

@@ -2,6 +2,8 @@ const MODEL = "gemini-3.5-flash-lite";
 
 export type ExtractedDoklad = {
   dodavatel: string | null;
+  ico: string | null;
+  dic: string | null;
   cislo_dokladu: string | null;
   datum_vystaveni: string | null; // YYYY-MM-DD
   splatnost: string | null; // YYYY-MM-DD
@@ -16,6 +18,8 @@ vytáhni tato pole a vrať je JAKO JEDINÝ JSON OBJEKT bez dalšího textu kolem
 
 {
   "dodavatel": string nebo null (název firmy/dodavatele),
+  "ico": string nebo null (IČO dodavatele - jen číslice, bez mezer),
+  "dic": string nebo null (DIČ dodavatele, obvykle ve formátu CZ12345678),
   "cislo_dokladu": string nebo null (číslo faktury/dokladu),
   "datum_vystaveni": string ve formátu YYYY-MM-DD nebo null,
   "splatnost": string ve formátu YYYY-MM-DD nebo null (pokud na dokladu není, nech null),
@@ -25,6 +29,7 @@ vytáhni tato pole a vrať je JAKO JEDINÝ JSON OBJEKT bez dalšího textu kolem
   "celkem": číslo (celková částka s DPH) nebo null
 }
 
+IČO a DIČ patří dodavateli (vystaviteli dokladu), ne odběrateli/firmě Jana Palle s.r.o.
 Čísla vždy jako obyčejná čísla (tečka jako desetinný oddělovač, bez "Kč", bez mezer).
 Pokud si nejsi jistý/á hodnotou, dej radši null než hádej.`;
 
@@ -84,6 +89,8 @@ export async function extractDokladFromImage(
 
   return {
     dodavatel: str(p.dodavatel),
+    ico: str(p.ico),
+    dic: str(p.dic),
     cislo_dokladu: str(p.cislo_dokladu),
     datum_vystaveni: str(p.datum_vystaveni),
     splatnost: str(p.splatnost),

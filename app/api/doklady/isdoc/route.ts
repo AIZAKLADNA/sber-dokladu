@@ -45,6 +45,8 @@ export async function POST(request: NextRequest) {
         typ: "faktura",
         zdroj: "isdoc",
         dodavatel: extracted.dodavatel,
+        ico: extracted.ico,
+        dic: extracted.dic,
         cislo_dokladu: extracted.cislo_dokladu,
         datum_vystaveni: extracted.datum_vystaveni,
         splatnost: extracted.splatnost,

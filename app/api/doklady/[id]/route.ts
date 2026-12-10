@@ -22,6 +22,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const allowed = [
     "dodavatel",
+    "ico",
+    "dic",
     "cislo_dokladu",
     "datum_vystaveni",
     "splatnost",

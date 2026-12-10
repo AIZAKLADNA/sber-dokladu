@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("doklady")
-    .select("id, cislo_dokladu, dodavatel, datum_vystaveni, splatnost, sazba_dph, zaklad_bez_dph, dph, celkem, predkontace_kod")
+    .select("id, cislo_dokladu, dodavatel, ico, dic, datum_vystaveni, splatnost, sazba_dph, zaklad_bez_dph, dph, celkem, predkontace_kod")
     .eq("typ", typ)
     .gte("datum_vystaveni", from)
     .lt("datum_vystaveni", to);
