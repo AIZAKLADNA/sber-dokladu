@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useStrediska } from "@/lib/useStrediska";
 import { usePredkontace } from "@/lib/usePredkontace";
 import { AresKontrola } from "@/components/AresKontrola";
+import { parseCastku } from "@/lib/format";
+import { mergeDalsiStrana } from "@/lib/mergeDalsiStrana";
 
 type Priloha = { id: string; drive_file_url: string; poradi: number };
 
@@ -70,6 +72,9 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
       const res = await fetch(`/api/doklady/${id}/prilohy`, { method: "POST", body: formData });
       const json = await res.json();
       if (json.priloha) setPrilohy((p) => [...p, json.priloha]);
+      if (json.extracted) {
+        setDoklad((d) => (d ? { ...d, ...mergeDalsiStrana(d, json.extracted) } : d));
+      }
     } finally {
       setNahravamStranu(false);
     }
@@ -232,19 +237,19 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
               )}
               <div className="review-field">
                 <label>Sazba DPH</label>
-                <input value={doklad.sazba_dph ?? ""} onChange={(e) => updateField("sazba_dph", Number(e.target.value) || null)} />
+                <input value={doklad.sazba_dph ?? ""} onChange={(e) => updateField("sazba_dph", parseCastku(e.target.value))} />
               </div>
               <div className="review-field">
                 <label>Bez DPH</label>
-                <input value={doklad.zaklad_bez_dph ?? ""} onChange={(e) => updateField("zaklad_bez_dph", Number(e.target.value) || null)} />
+                <input value={doklad.zaklad_bez_dph ?? ""} onChange={(e) => updateField("zaklad_bez_dph", parseCastku(e.target.value))} />
               </div>
               <div className="review-field">
                 <label>DPH</label>
-                <input value={doklad.dph ?? ""} onChange={(e) => updateField("dph", Number(e.target.value) || null)} />
+                <input value={doklad.dph ?? ""} onChange={(e) => updateField("dph", parseCastku(e.target.value))} />
               </div>
               <div className="review-field full">
                 <label>Celkem</label>
-                <input value={doklad.celkem ?? ""} onChange={(e) => updateField("celkem", Number(e.target.value) || null)} />
+                <input value={doklad.celkem ?? ""} onChange={(e) => updateField("celkem", parseCastku(e.target.value))} />
               </div>
               <div className="review-field full">
                 <label>Středisko</label>

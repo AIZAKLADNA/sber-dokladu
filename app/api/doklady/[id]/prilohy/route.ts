@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { compressDokladImage } from "@/lib/image";
 import { uploadToDrive } from "@/lib/googleDrive";
 import { getSupabase } from "@/lib/supabase";
+import { extractDokladFromImage } from "@/lib/gemini";
 
 export const runtime = "nodejs";
 
@@ -38,7 +39,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: `Uložení přílohy selhalo: ${error.message}` }, { status: 500 });
     }
 
-    return NextResponse.json({ priloha: data });
+    // Zkusit z nově přidané strany přečíst i částky (bývají na poslední straně
+    // víceslistových dokladů) - když se to nepovede, příloha se stejně uloží.
+    let extracted = null;
+    try {
+      extracted = await extractDokladFromImage(buffer.toString("base64"), mimeType);
+    } catch {
+      extracted = null;
+    }
+
+    return NextResponse.json({ priloha: data, extracted });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Neznámá chyba při nahrávání další strany.";
     return NextResponse.json({ error: message }, { status: 500 });
