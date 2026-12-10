@@ -62,7 +62,7 @@ function oneInvoiceItem(f: PohodaFaktura, index: number): string {
           </typ:address>
         </inv:partnerIdentity>
         <inv:paymentType>
-          <inv:paymentType>draft</inv:paymentType>
+          <typ:paymentType>draft</typ:paymentType>
         </inv:paymentType>
       </inv:invoiceHeader>
       <inv:invoiceDetail>
