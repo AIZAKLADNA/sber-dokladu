@@ -19,12 +19,22 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     }
 
     const data = await res.json();
+    const sidlo = data.sidlo ?? {};
+
+    const cisloDomovni = sidlo.cisloDomovni ?? "";
+    const cisloOrientacni = sidlo.cisloOrientacni ? `/${sidlo.cisloOrientacni}` : "";
+    const ulice = sidlo.nazevUlice
+      ? `${sidlo.nazevUlice} ${cisloDomovni}${cisloOrientacni}`.trim()
+      : null;
 
     return NextResponse.json({
       obchodniJmeno: data.obchodniJmeno ?? null,
       ico: data.ico ?? cisteIco,
       dic: data.dic ?? null,
-      sidlo: data.sidlo?.textovaAdresa ?? null,
+      sidlo: sidlo.textovaAdresa ?? null,
+      ulice,
+      mesto: sidlo.nazevObce ?? null,
+      psc: sidlo.psc ? String(sidlo.psc) : null,
     });
   } catch {
     return NextResponse.json({ error: "Spojení s ARESem se nezdařilo." }, { status: 502 });

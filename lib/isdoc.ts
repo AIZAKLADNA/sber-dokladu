@@ -29,6 +29,14 @@ export function parseIsdoc(xml: string): ExtractedDoklad {
       ? String(invoice.AccountingSupplierParty.Party.PartyTaxScheme.CompanyID)
       : null;
 
+  const adresa = invoice?.AccountingSupplierParty?.Party?.PostalAddress;
+  const ulice: string | null =
+    adresa?.StreetName != null
+      ? `${adresa.StreetName}${adresa.BuildingNumber ? ` ${adresa.BuildingNumber}` : ""}`
+      : null;
+  const mesto: string | null = adresa?.CityName != null ? String(adresa.CityName) : null;
+  const psc: string | null = adresa?.PostalZone != null ? String(adresa.PostalZone) : null;
+
   const cislo_dokladu: string | null = invoice?.ID != null ? String(invoice.ID) : null;
   const datum_vystaveni: string | null = invoice?.IssueDate ?? null;
   const splatnost: string | null = invoice?.DueDate ?? null;
@@ -55,6 +63,9 @@ export function parseIsdoc(xml: string): ExtractedDoklad {
     dodavatel,
     ico,
     dic,
+    ulice,
+    mesto,
+    psc,
     cislo_dokladu,
     datum_vystaveni,
     splatnost,

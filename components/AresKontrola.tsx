@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 
-type AresVysledek = { obchodniJmeno: string | null; dic: string | null; sidlo: string | null };
+type AresVysledek = {
+  obchodniJmeno: string | null;
+  dic: string | null;
+  sidlo: string | null;
+  ulice: string | null;
+  mesto: string | null;
+  psc: string | null;
+};
 
 export function AresKontrola({
   ico,
@@ -11,7 +18,7 @@ export function AresKontrola({
 }: {
   ico: string | null;
   dic: string | null;
-  onPouzit: (data: { dodavatel: string; dic: string | null }) => void;
+  onPouzit: (data: { dodavatel: string; dic: string | null; ulice: string | null; mesto: string | null; psc: string | null }) => void;
 }) {
   const [stav, setStav] = useState<"idle" | "loading" | "error" | "ok">("idle");
   const [vysledek, setVysledek] = useState<AresVysledek | null>(null);
@@ -59,6 +66,9 @@ export function AresKontrola({
       {stav === "ok" && vysledek && (
         <div style={{ fontSize: 12.5, background: "var(--purple-pale)", borderRadius: 8, padding: "9px 11px" }}>
           <div style={{ fontWeight: 700, color: "var(--ink)" }}>{vysledek.obchodniJmeno || "Nenalezeno"}</div>
+          {vysledek.sidlo && (
+            <div style={{ color: "var(--ink-faint)", marginTop: 2 }}>{vysledek.sidlo}</div>
+          )}
           <div style={{ color: "var(--ink-faint)", marginTop: 2 }}>
             DIČ dle ARES: {vysledek.dic || "—"}
             {shodaDic === true && <span style={{ color: "var(--green)", fontWeight: 700 }}> ✓ sedí</span>}
@@ -66,10 +76,18 @@ export function AresKontrola({
           </div>
           <button
             type="button"
-            onClick={() => onPouzit({ dodavatel: vysledek.obchodniJmeno ?? "", dic: vysledek.dic })}
+            onClick={() =>
+              onPouzit({
+                dodavatel: vysledek.obchodniJmeno ?? "",
+                dic: vysledek.dic,
+                ulice: vysledek.ulice,
+                mesto: vysledek.mesto,
+                psc: vysledek.psc,
+              })
+            }
             style={{ marginTop: 6, background: "none", border: "none", color: "var(--purple)", fontWeight: 700, fontSize: 12, cursor: "pointer", padding: 0 }}
           >
-            Použít tento název a DIČ
+            Použít tyto údaje
           </button>
         </div>
       )}

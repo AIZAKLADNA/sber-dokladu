@@ -26,6 +26,9 @@ type Doklad = {
   dodavatel: string | null;
   ico: string | null;
   dic: string | null;
+  ulice: string | null;
+  mesto: string | null;
+  psc: string | null;
   cislo_dokladu: string | null;
   datum_vystaveni: string | null;
   splatnost: string | null;
@@ -36,6 +39,8 @@ type Doklad = {
   stredisko: string | null;
   predkontace_kod: string | null;
   uctenka_zpusob: "zavazek" | "pokladna" | null;
+  forma_uhrady: string | null;
+  popis: string | null;
   zdroj: "foto" | "soubor" | "isdoc";
   drive_file_url: string | null;
   thumbnail_url: string | null;
@@ -357,11 +362,26 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
               <AresKontrola
                 ico={doklad.ico}
                 dic={doklad.dic}
-                onPouzit={({ dodavatel, dic }) => {
+                onPouzit={({ dodavatel, dic, ulice, mesto, psc }) => {
                   updateField("dodavatel", dodavatel);
                   updateField("dic", dic);
+                  updateField("ulice", ulice);
+                  updateField("mesto", mesto);
+                  updateField("psc", psc);
                 }}
               />
+              <div className="review-field full">
+                <label>Ulice</label>
+                <input value={doklad.ulice ?? ""} onChange={(e) => updateField("ulice", e.target.value)} />
+              </div>
+              <div className="review-field">
+                <label>Město</label>
+                <input value={doklad.mesto ?? ""} onChange={(e) => updateField("mesto", e.target.value)} />
+              </div>
+              <div className="review-field">
+                <label>PSČ</label>
+                <input value={doklad.psc ?? ""} onChange={(e) => updateField("psc", e.target.value)} />
+              </div>
               <div className="review-field">
                 <label>Číslo dokladu</label>
                 <input value={doklad.cislo_dokladu ?? ""} onChange={(e) => updateField("cislo_dokladu", e.target.value)} />
@@ -429,6 +449,31 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                   </select>
                 </div>
               )}
+              {(docType === "faktura" || doklad.uctenka_zpusob !== "pokladna") && (
+                <div className="review-field full">
+                  <label>Forma úhrady</label>
+                  <select
+                    value={doklad.forma_uhrady ?? "draft"}
+                    onChange={(e) => updateField("forma_uhrady", e.target.value)}
+                  >
+                    <option value="draft">Příkazem (bankovní převod)</option>
+                    <option value="cash">Hotově</option>
+                    <option value="creditcard">Kartou</option>
+                    <option value="postal">Poštovní poukázkou</option>
+                    <option value="cheque">Šekem</option>
+                    <option value="encashment">Inkasem</option>
+                    <option value="compensation">Zápočtem</option>
+                  </select>
+                </div>
+              )}
+              <div className="review-field full">
+                <label>Text k dokladu</label>
+                <input
+                  value={doklad.popis ?? ""}
+                  onChange={(e) => updateField("popis", e.target.value)}
+                  placeholder="čeho se doklad týká (nepovinné)"
+                />
+              </div>
             </div>
 
             <div className="capture-actions">

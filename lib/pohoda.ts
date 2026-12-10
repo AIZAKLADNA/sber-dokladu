@@ -6,11 +6,23 @@
  * toho doladit, kdyby Pohoda některé pole odmítla nebo chtěla jinak.
  */
 
+export type PohodaFormaUhrady =
+  | "draft"
+  | "cash"
+  | "creditcard"
+  | "postal"
+  | "cheque"
+  | "encashment"
+  | "compensation";
+
 export type PohodaFaktura = {
   cislo_dokladu: string | null;
   dodavatel: string | null;
   ico?: string | null; // IČO dodavatele
   dic?: string | null; // DIČ dodavatele
+  ulice?: string | null;
+  mesto?: string | null;
+  psc?: string | null;
   datum_vystaveni: string | null; // YYYY-MM-DD
   splatnost: string | null; // YYYY-MM-DD
   sazba_dph: number | null;
@@ -18,6 +30,8 @@ export type PohodaFaktura = {
   dph: number | null;
   celkem: number | null;
   predkontace_kod?: string | null; // zkratka předkontace v Pohodě, vybraná ručně na dokladu
+  forma_uhrady?: PohodaFormaUhrady | null;
+  popis?: string | null; // text k dokladu - čeho se to týká
 };
 
 export function xmlEscape(value: string): string {
@@ -53,6 +67,11 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
     : "";
   const icoRadek = f.ico ? `\n            <typ:ico>${xmlEscape(f.ico)}</typ:ico>` : "";
   const dicRadek = f.dic ? `\n            <typ:dic>${xmlEscape(f.dic)}</typ:dic>` : "";
+  const uliceRadek = f.ulice ? `\n            <typ:street>${xmlEscape(f.ulice)}</typ:street>` : "";
+  const mestoRadek = f.mesto ? `\n            <typ:city>${xmlEscape(f.mesto)}</typ:city>` : "";
+  const pscRadek = f.psc ? `\n            <typ:zip>${xmlEscape(f.psc)}</typ:zip>` : "";
+  const text = xmlEscape(f.popis || `${f.dodavatel || "Neznámý dodavatel"}${f.cislo_dokladu ? ` - ${f.cislo_dokladu}` : ""}`);
+  const forma = f.forma_uhrady || "draft";
 
   return `
   <dat:dataPackItem version="2.0" id="dokl-${index}">
@@ -63,14 +82,15 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
         <inv:originalDocument>${symVar}</inv:originalDocument>
         <inv:date>${datum}</inv:date>
         <inv:dateTax>${datum}</inv:dateTax>
-        <inv:dateDue>${splatnost}</inv:dateDue>${predkontace}
+        <inv:dateDue>${splatnost}</inv:dateDue>
+        <inv:text>${text}</inv:text>${predkontace}
         <inv:partnerIdentity>
           <typ:address>
-            <typ:company>${dodavatel}</typ:company>${icoRadek}${dicRadek}
+            <typ:company>${dodavatel}</typ:company>${icoRadek}${dicRadek}${uliceRadek}${mestoRadek}${pscRadek}
           </typ:address>
         </inv:partnerIdentity>
         <inv:paymentType>
-          <typ:paymentType>draft</typ:paymentType>
+          <typ:paymentType>${forma}</typ:paymentType>
         </inv:paymentType>
       </inv:invoiceHeader>
       <inv:invoiceDetail>

@@ -24,6 +24,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "dodavatel",
     "ico",
     "dic",
+    "ulice",
+    "mesto",
+    "psc",
     "cislo_dokladu",
     "datum_vystaveni",
     "splatnost",
@@ -34,6 +37,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "stredisko",
     "predkontace_kod",
     "uctenka_zpusob",
+    "forma_uhrady",
+    "popis",
     "zaplaceno",
   ] as const;
 

@@ -4,6 +4,9 @@ export type ExtractedDoklad = {
   dodavatel: string | null;
   ico: string | null;
   dic: string | null;
+  ulice: string | null;
+  mesto: string | null;
+  psc: string | null;
   cislo_dokladu: string | null;
   datum_vystaveni: string | null; // YYYY-MM-DD
   splatnost: string | null; // YYYY-MM-DD
@@ -20,6 +23,9 @@ vytáhni tato pole a vrať je JAKO JEDINÝ JSON OBJEKT bez dalšího textu kolem
   "dodavatel": string nebo null (název firmy/dodavatele),
   "ico": string nebo null (IČO dodavatele - jen číslice, bez mezer),
   "dic": string nebo null (DIČ dodavatele, obvykle ve formátu CZ12345678),
+  "ulice": string nebo null (ulice a číslo popisné ze sídla dodavatele),
+  "mesto": string nebo null (obec/město ze sídla dodavatele),
+  "psc": string nebo null (PSČ ze sídla dodavatele, jen číslice),
   "cislo_dokladu": string nebo null (číslo faktury/dokladu),
   "datum_vystaveni": string ve formátu YYYY-MM-DD nebo null,
   "splatnost": string ve formátu YYYY-MM-DD nebo null (pokud na dokladu není, nech null),
@@ -116,6 +122,9 @@ export async function extractDokladFromImage(
     dodavatel: str(p.dodavatel),
     ico: str(p.ico),
     dic: str(p.dic),
+    ulice: str(p.ulice),
+    mesto: str(p.mesto),
+    psc: str(p.psc),
     cislo_dokladu: str(p.cislo_dokladu),
     datum_vystaveni: str(p.datum_vystaveni),
     splatnost: str(p.splatnost),

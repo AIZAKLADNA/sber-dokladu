@@ -12,12 +12,18 @@ import { xmlEscape, sazbaNazev, castka } from "@/lib/pohoda";
 export type PohodaUctenkaPokladna = {
   cislo_dokladu: string | null;
   dodavatel: string | null;
+  ico?: string | null;
+  dic?: string | null;
+  ulice?: string | null;
+  mesto?: string | null;
+  psc?: string | null;
   datum_vystaveni: string | null; // YYYY-MM-DD
   sazba_dph: number | null;
   zaklad_bez_dph: number | null;
   dph: number | null;
   celkem: number | null;
   predkontace_kod?: string | null;
+  popis?: string | null;
 };
 
 function oneVoucherItem(u: PohodaUctenkaPokladna, index: number, cashAccountKod: string): string {
@@ -26,10 +32,15 @@ function oneVoucherItem(u: PohodaUctenkaPokladna, index: number, cashAccountKod:
   const sazba = sazbaNazev(u.sazba_dph);
   const zaklad = castka(u.zaklad_bez_dph);
   const dphCastka = castka(u.dph);
-  const text = xmlEscape(`Účtenka - ${u.dodavatel || "neznámý dodavatel"}`);
+  const text = xmlEscape(u.popis || `Účtenka - ${u.dodavatel || "neznámý dodavatel"}`);
   const predkontace = u.predkontace_kod
     ? `\n        <vch:accounting>\n          <typ:ids>${xmlEscape(u.predkontace_kod)}</typ:ids>\n        </vch:accounting>`
     : "";
+  const icoRadek = u.ico ? `\n            <typ:ico>${xmlEscape(u.ico)}</typ:ico>` : "";
+  const dicRadek = u.dic ? `\n            <typ:dic>${xmlEscape(u.dic)}</typ:dic>` : "";
+  const uliceRadek = u.ulice ? `\n            <typ:street>${xmlEscape(u.ulice)}</typ:street>` : "";
+  const mestoRadek = u.mesto ? `\n            <typ:city>${xmlEscape(u.mesto)}</typ:city>` : "";
+  const pscRadek = u.psc ? `\n            <typ:zip>${xmlEscape(u.psc)}</typ:zip>` : "";
 
   return `
   <dat:dataPackItem version="2.0" id="pokl-${index}">
@@ -43,7 +54,7 @@ function oneVoucherItem(u: PohodaUctenkaPokladna, index: number, cashAccountKod:
         <vch:text>${text}</vch:text>${predkontace}
         <vch:partnerIdentity>
           <typ:address>
-            <typ:company>${dodavatel}</typ:company>
+            <typ:company>${dodavatel}</typ:company>${icoRadek}${dicRadek}${uliceRadek}${mestoRadek}${pscRadek}
           </typ:address>
         </vch:partnerIdentity>
       </vch:voucherHeader>
