@@ -37,6 +37,7 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [nahravamStranu, setNahravamStranu] = useState(false);
+  const [mazani, setMazani] = useState(false);
   const [error, setError] = useState("");
   const strankaRef = useRef<HTMLInputElement>(null);
 
@@ -90,6 +91,19 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
       router.refresh();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!doklad) return;
+    if (!window.confirm("Opravdu smazat tenhle doklad? Nejde to vzít zpět.")) return;
+    setMazani(true);
+    try {
+      await fetch(`/api/doklady/${doklad.id}`, { method: "DELETE" });
+      onClose();
+      router.refresh();
+    } finally {
+      setMazani(false);
     }
   }
 
@@ -256,6 +270,18 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
                 {saving ? "Ukládám…" : "Uložit"}
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={mazani}
+              style={{
+                display: "block", margin: "12px auto 0", background: "none", border: "none",
+                color: "var(--brick)", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+              }}
+            >
+              {mazani ? "Mažu…" : "Smazat doklad"}
+            </button>
           </>
         )}
       </div>
