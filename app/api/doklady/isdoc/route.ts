@@ -3,6 +3,7 @@ import { parseIsdoc } from "@/lib/isdoc";
 import { uploadToDrive } from "@/lib/googleDrive";
 import { getSupabase } from "@/lib/supabase";
 import { buildDokladFilename } from "@/lib/filename";
+import { najitDuplicitu } from "@/lib/duplicity";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,12 @@ export async function POST(request: NextRequest) {
     });
 
     const supabase = getSupabase();
+
+    const duplicita = await najitDuplicitu(supabase, {
+      typ: "faktura",
+      dodavatel: extracted.dodavatel,
+      cislo_dokladu: extracted.cislo_dokladu,
+    });
 
     let stredisko: string | null = null;
     if (extracted.dodavatel) {
@@ -70,7 +77,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Uložení do databáze selhalo: ${error.message}` }, { status: 500 });
     }
 
-    return NextResponse.json({ doklad: data });
+    return NextResponse.json({ doklad: data, duplicita });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Neznámá chyba při zpracování ISDOC souboru.";
     return NextResponse.json({ error: message }, { status: 500 });

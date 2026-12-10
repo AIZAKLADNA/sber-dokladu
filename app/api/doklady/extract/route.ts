@@ -4,6 +4,7 @@ import { compressDokladImage } from "@/lib/image";
 import { uploadToDrive } from "@/lib/googleDrive";
 import { getSupabase } from "@/lib/supabase";
 import { buildDokladFilename } from "@/lib/filename";
+import { najitDuplicitu } from "@/lib/duplicity";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,12 @@ export async function POST(request: NextRequest) {
     const { fileId, webViewLink, thumbnailLink } = await uploadToDrive({ buffer, filename, mimeType });
 
     const supabase = getSupabase();
+
+    const duplicita = await najitDuplicitu(supabase, {
+      typ,
+      dodavatel: extracted.dodavatel,
+      cislo_dokladu: extracted.cislo_dokladu,
+    });
 
     let stredisko: string | null = null;
     if (extracted.dodavatel) {
@@ -76,7 +83,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Uložení do databáze selhalo: ${error.message}` }, { status: 500 });
     }
 
-    return NextResponse.json({ doklad: { ...data, thumbnail_url: thumbnailLink } });
+    return NextResponse.json({ doklad: { ...data, thumbnail_url: thumbnailLink }, duplicita });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Neznámá chyba při zpracování dokladu.";
     return NextResponse.json({ error: message }, { status: 500 });

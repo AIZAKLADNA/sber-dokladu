@@ -7,10 +7,19 @@ import { usePredkontace } from "@/lib/usePredkontace";
 import { AresKontrola } from "@/components/AresKontrola";
 import { mergeDalsiStrana } from "@/lib/mergeDalsiStrana";
 import { CastkaInput } from "@/components/CastkaInput";
+import { formatCastka, formatDenMesic } from "@/lib/format";
 
 type Step = "type" | "loading" | "review" | "error";
 
 type Priloha = { id: string; drive_file_url: string; poradi: number };
+
+type MoznaDuplicita = {
+  id: string;
+  drive_file_url: string | null;
+  datum_vystaveni: string | null;
+  celkem: number | null;
+  stav: string;
+};
 
 type Doklad = {
   id: string;
@@ -60,6 +69,8 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
   const [doklad, setDoklad] = useState<Doklad | null>(null);
   const [prilohy, setPrilohy] = useState<Priloha[]>([]);
   const [nahravamStranu, setNahravamStranu] = useState(false);
+  const [duplicita, setDuplicita] = useState<MoznaDuplicita | null>(null);
+  const [mazaniDuplicity, setMazaniDuplicity] = useState(false);
 
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -70,7 +81,20 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
     setStep("type");
     setDoklad(null);
     setPrilohy([]);
+    setDuplicita(null);
     setErrorMsg("");
+  }
+
+  async function smazatDuplicitu() {
+    if (!doklad) return;
+    setMazaniDuplicity(true);
+    try {
+      await fetch(`/api/doklady/${doklad.id}`, { method: "DELETE" });
+      handleClose();
+      router.refresh();
+    } finally {
+      setMazaniDuplicity(false);
+    }
   }
 
   async function pridatStranu(file: File) {
@@ -107,6 +131,7 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Rozpoznání se nezdařilo.");
       setDoklad(json.doklad);
+      setDuplicita(json.duplicita ?? null);
       setStep("review");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Nastala chyba.");
@@ -124,6 +149,7 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Načtení ISDOC se nezdařilo.");
       setDoklad(json.doklad);
+      setDuplicita(json.duplicita ?? null);
       setStep("review");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Nastala chyba.");
@@ -244,6 +270,39 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                   : "Vyplněno automaticky z fotky — zkontroluj a uprav, co nesedí."}
               </span>
             </div>
+
+            {duplicita && (
+              <div style={{ background: "rgba(201,106,79,0.12)", border: "1px solid rgba(201,106,79,0.3)", borderRadius: 10, padding: "11px 13px", marginBottom: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--brick)" strokeWidth="2">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 8v5M12 16h.01" strokeLinecap="round" />
+                  </svg>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "var(--brick)" }}>
+                    Možná duplicita — od tohohle dodavatele s tímhle číslem už jeden doklad máš
+                  </span>
+                </div>
+                <p style={{ fontSize: 12, color: "var(--ink-soft)", margin: "0 0 8px" }}>
+                  {formatDenMesic(duplicita.datum_vystaveni)} · {formatCastka(duplicita.celkem)}
+                  {duplicita.stav === "vyexportovano" ? " · už vyexportováno do Pohody" : ""}
+                </p>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  {duplicita.drive_file_url && (
+                    <a href={duplicita.drive_file_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, fontWeight: 700, color: "var(--purple)" }}>
+                      Zobrazit ten původní
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={smazatDuplicitu}
+                    disabled={mazaniDuplicity}
+                    style={{ background: "none", border: "none", color: "var(--brick)", fontSize: 12, fontWeight: 700, cursor: "pointer", padding: 0 }}
+                  >
+                    {mazaniDuplicity ? "Mažu…" : "Je to duplicita, smazat tenhle nový"}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div style={{ display: "flex", flexDirection: "column", gap: 7, marginBottom: 12 }}>
               <NahledOdkaz url={doklad.drive_file_url} />
