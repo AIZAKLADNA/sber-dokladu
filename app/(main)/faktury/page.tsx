@@ -26,7 +26,7 @@ export default async function FakturyPage() {
   return (
     <>
       <h1 className="big-title">Faktury</h1>
-      <DokladyBrowser months={months} showPohodaExport />
+      <DokladyBrowser months={months} showPohodaExport typ="faktura" />
     </>
   );
 }

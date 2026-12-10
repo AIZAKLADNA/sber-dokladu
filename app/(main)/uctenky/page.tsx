@@ -26,7 +26,7 @@ export default async function UctenkyPage() {
   return (
     <>
       <h1 className="big-title">Účtenky</h1>
-      <DokladyBrowser months={months} showPohodaExport={false} />
+      <DokladyBrowser months={months} showPohodaExport typ="uctenka" />
     </>
   );
 }

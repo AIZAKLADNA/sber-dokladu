@@ -8,6 +8,8 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   const rok = Number(request.nextUrl.searchParams.get("rok"));
   const mesic = Number(request.nextUrl.searchParams.get("mesic"));
+  const typParam = request.nextUrl.searchParams.get("typ");
+  const typ = typParam === "uctenka" ? "uctenka" : "faktura";
 
   if (!rok || !mesic) {
     return NextResponse.json({ error: "Chybí parametr rok nebo mesic." }, { status: 400 });
@@ -21,7 +23,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase
     .from("doklady")
     .select("id, cislo_dokladu, dodavatel, datum_vystaveni, splatnost, sazba_dph, zaklad_bez_dph, dph, celkem")
-    .eq("typ", "faktura")
+    .eq("typ", typ)
     .gte("datum_vystaveni", from)
     .lt("datum_vystaveni", to);
 
@@ -29,7 +31,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
   if (!data || data.length === 0) {
-    return NextResponse.json({ error: "Za tenhle měsíc nejsou žádné faktury k exportu." }, { status: 404 });
+    const nazev = typ === "uctenka" ? "účtenky" : "faktury";
+    return NextResponse.json({ error: `Za tenhle měsíc nejsou žádné ${nazev} k exportu.` }, { status: 404 });
   }
 
   const xml = buildPohodaDataPack(data as PohodaFaktura[]);
@@ -43,7 +46,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(encoded, {
     headers: {
       "Content-Type": "application/xml; charset=windows-1250",
-      "Content-Disposition": `attachment; filename="faktury-${rok}-${String(mesic).padStart(2, "0")}.xml"`,
+      "Content-Disposition": `attachment; filename="${typ}-${rok}-${String(mesic).padStart(2, "0")}.xml"`,
     },
   });
 }

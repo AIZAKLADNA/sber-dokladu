@@ -18,9 +18,11 @@ const FAKTURY_FILTERS = [
 export function DokladyBrowser({
   months,
   showPohodaExport,
+  typ,
 }: {
   months: MonthGroup[];
   showPohodaExport: boolean;
+  typ?: "faktura" | "uctenka";
 }) {
   const [filter, setFilter] = useState("vse");
   const [i, setI] = useState(0);
@@ -61,7 +63,7 @@ export function DokladyBrowser({
                     className="icon-btn primary"
                     aria-label="Pohoda XML"
                     data-tooltip="Pohoda XML"
-                    href={`/api/export/pohoda?rok=${month.rok}&mesic=${month.mesic}`}
+                    href={`/api/export/pohoda?rok=${month.rok}&mesic=${month.mesic}&typ=${typ ?? "faktura"}`}
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v12" strokeLinecap="round" /><path d="M8 11l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 18h16" strokeLinecap="round" /></svg>
                   </a>
