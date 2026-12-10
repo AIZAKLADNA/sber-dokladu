@@ -56,9 +56,7 @@ function oneInvoiceItem(f: PohodaFaktura, index: number): string {
         <inv:date>${datum}</inv:date>
         <inv:dateTax>${datum}</inv:dateTax>
         <inv:dateDue>${splatnost}</inv:dateDue>
-        <inv:classificationVAT>
-          <inv:classificationVATType>inland</inv:classificationVATType>
-        </inv:classificationVAT>
+        <inv:classificationVATType>inland</inv:classificationVATType>
         <inv:partnerIdentity>
           <typ:address>
             <typ:company>${dodavatel}</typ:company>
