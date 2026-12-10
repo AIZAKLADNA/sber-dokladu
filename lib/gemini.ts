@@ -33,6 +33,57 @@ IČO a DIČ patří dodavateli (vystaviteli dokladu), ne odběrateli/firmě Jana
 Čísla vždy jako obyčejná čísla (tečka jako desetinný oddělovač, bez "Kč", bez mezer).
 Pokud si nejsi jistý/á hodnotou, dej radši null než hádej.`;
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function volatGemini(apiKey: string, imageBase64: string, mimeType: string) {
+  const pokusyProdlevy = [0, 1200, 2500]; // ms před pokusem - první hned, pak 2x opakování
+
+  let posledniChyba: Error = new Error("Neznámá chyba při volání Gemini.");
+
+  for (const prodleva of pokusyProdlevy) {
+    if (prodleva > 0) await sleep(prodleva);
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: PROMPT },
+                { inline_data: { mime_type: mimeType, data: imageBase64 } },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0,
+          },
+        }),
+      }
+    );
+
+    if (res.ok) return res;
+
+    // 503 (přetížený model) a 429 (rate limit) - stojí za to zkusit znovu, jiné chyby ne
+    if (res.status !== 503 && res.status !== 429) {
+      const detail = await res.text();
+      throw new Error(`Gemini API selhalo (${res.status}): ${detail.slice(0, 500)}`);
+    }
+
+    const detail = await res.text();
+    posledniChyba = new Error(`Gemini API selhalo (${res.status}): ${detail.slice(0, 500)}`);
+  }
+
+  throw new Error(
+    "Gemini je teď dočasně přetížené (zkoušeno 3x). Zkus to prosím za chvíli znovu — " + posledniChyba.message
+  );
+}
+
 export async function extractDokladFromImage(
   imageBase64: string,
   mimeType: string
@@ -42,33 +93,7 @@ export async function extractDokladFromImage(
     throw new Error("Chybí proměnná prostředí GEMINI_API_KEY.");
   }
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: PROMPT },
-              { inline_data: { mime_type: mimeType, data: imageBase64 } },
-            ],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0,
-        },
-      }),
-    }
-  );
-
-  if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`Gemini API selhalo (${res.status}): ${detail.slice(0, 500)}`);
-  }
-
+  const res = await volatGemini(apiKey, imageBase64, mimeType);
   const data = await res.json();
   const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) {
