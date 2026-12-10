@@ -8,6 +8,8 @@ import { AresKontrola } from "@/components/AresKontrola";
 
 type Step = "type" | "loading" | "review" | "error";
 
+type Priloha = { id: string; drive_file_url: string; poradi: number };
+
 type Doklad = {
   id: string;
   dodavatel: string | null;
@@ -54,15 +56,33 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
   const [loadingLabel, setLoadingLabel] = useState("Rozpoznávám údaje z fotky…");
   const [errorMsg, setErrorMsg] = useState("");
   const [doklad, setDoklad] = useState<Doklad | null>(null);
+  const [prilohy, setPrilohy] = useState<Priloha[]>([]);
+  const [nahravamStranu, setNahravamStranu] = useState(false);
 
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const isdocRef = useRef<HTMLInputElement>(null);
+  const strankaRef = useRef<HTMLInputElement>(null);
 
   function reset() {
     setStep("type");
     setDoklad(null);
+    setPrilohy([]);
     setErrorMsg("");
+  }
+
+  async function pridatStranu(file: File) {
+    if (!doklad) return;
+    setNahravamStranu(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`/api/doklady/${doklad.id}/prilohy`, { method: "POST", body: formData });
+      const json = await res.json();
+      if (json.priloha) setPrilohy((p) => [...p, json.priloha]);
+    } finally {
+      setNahravamStranu(false);
+    }
   }
 
   function handleClose() {
@@ -220,8 +240,40 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
               </span>
             </div>
 
-            <div style={{ marginBottom: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7, marginBottom: 12 }}>
               <NahledOdkaz url={doklad.drive_file_url} />
+              {prilohy.map((p, i) => (
+                <a href={p.drive_file_url} target="_blank" rel="noreferrer" key={p.id}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "11px 13px", background: "var(--purple-pale)", borderRadius: 10 }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.8">
+                      <circle cx="10.5" cy="10.5" r="6.5" />
+                      <path d="M15.5 15.5L20 20" strokeLinecap="round" />
+                    </svg>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Strana {i + 2}</span>
+                  </div>
+                </a>
+              ))}
+              <input
+                ref={strankaRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void pridatStranu(file);
+                }}
+              />
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: "auto", borderRadius: 10, padding: "9px 13px", gap: 8, fontSize: 12.5, fontWeight: 700 }}
+                onClick={() => strankaRef.current?.click()}
+                disabled={nahravamStranu}
+              >
+                {nahravamStranu ? "Nahrávám…" : "+ Přidat další stranu"}
+              </button>
             </div>
 
             <div className="review-grid">
