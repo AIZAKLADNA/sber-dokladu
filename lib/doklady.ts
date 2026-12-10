@@ -34,26 +34,35 @@ export function toRowView(r: DokladRow): DocRowView {
   return {
     id: r.id,
     vendor: r.dodavatel || "Neznámý dodavatel",
-    due: formatDenMesic(r.splatnost || r.datum_vystaveni),
+    due: formatDenMesic(r.datum_vystaveni),
     amount: formatCastka(r.celkem),
     status: STAV_TO_STATUS[r.stav],
     unpaid: !r.zaplaceno,
   };
 }
 
-/** Seskupí doklady podle měsíce vystavení (nebo nahrání, pokud datum chybí), od nejnovějšího. */
+/**
+ * Seskupí doklady podle měsíce vystavení, od nejnovějšího. Doklady bez
+ * vyplněného data vystavení se NEŘADÍ podle data nahrání (to by je potichu
+ * nacpalo do aktuálního měsíce) - mají vlastní skupinu "Bez data vystavení"
+ * úplně nahoře, ať je vidět, že je potřeba je doplnit.
+ */
 export function groupByMonth(rows: DokladRow[]): MonthGroup[] {
+  const bezData: DokladRow[] = [];
   const buckets = new Map<string, { date: Date; rows: DokladRow[] }>();
 
   for (const r of rows) {
-    const raw = r.datum_vystaveni || r.created_at;
-    const d = new Date(raw);
+    if (!r.datum_vystaveni) {
+      bezData.push(r);
+      continue;
+    }
+    const d = new Date(r.datum_vystaveni);
     const key = `${d.getFullYear()}-${d.getMonth()}`;
     if (!buckets.has(key)) buckets.set(key, { date: new Date(d.getFullYear(), d.getMonth(), 1), rows: [] });
     buckets.get(key)!.rows.push(r);
   }
 
-  return Array.from(buckets.values())
+  const mesice: MonthGroup[] = Array.from(buckets.values())
     .sort((a, b) => b.date.getTime() - a.date.getTime())
     .map((b) => ({
       label: monthYearCs(b.date),
@@ -63,4 +72,17 @@ export function groupByMonth(rows: DokladRow[]): MonthGroup[] {
         .sort((a, c) => (c.datum_vystaveni || c.created_at).localeCompare(a.datum_vystaveni || a.created_at))
         .map(toRowView),
     }));
+
+  if (bezData.length === 0) return mesice;
+
+  const skupinaBezData: MonthGroup = {
+    label: "Bez data vystavení",
+    rok: 0,
+    mesic: 0,
+    rows: bezData
+      .sort((a, c) => c.created_at.localeCompare(a.created_at))
+      .map(toRowView),
+  };
+
+  return [skupinaBezData, ...mesice];
 }
