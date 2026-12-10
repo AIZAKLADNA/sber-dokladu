@@ -4,13 +4,16 @@ import { getSupabase } from "@/lib/supabase";
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = getSupabase();
-  const { data, error } = await supabase.from("doklady").select("*").eq("id", id).single();
+  const [{ data, error }, { data: prilohy }] = await Promise.all([
+    supabase.from("doklady").select("*").eq("id", id).single(),
+    supabase.from("doklad_prilohy").select("id, drive_file_url, poradi").eq("doklad_id", id).order("poradi"),
+  ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
 
-  return NextResponse.json({ doklad: data });
+  return NextResponse.json({ doklad: data, prilohy: prilohy ?? [] });
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStrediska } from "@/lib/useStrediska";
 import { usePredkontace } from "@/lib/usePredkontace";
+
+type Priloha = { id: string; drive_file_url: string; poradi: number };
 
 type FullDoklad = {
   id: string;
@@ -28,10 +30,13 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
   const router = useRouter();
   const strediska = useStrediska();
   const [doklad, setDoklad] = useState<FullDoklad | null>(null);
+  const [prilohy, setPrilohy] = useState<Priloha[]>([]);
   const predkontace = usePredkontace(doklad?.typ === "uctenka" ? "uctenka" : "faktura");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [nahravamStranu, setNahravamStranu] = useState(false);
   const [error, setError] = useState("");
+  const strankaRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,7 +46,10 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
       .then((json) => {
         if (cancelled) return;
         if (json.error) setError(json.error);
-        else setDoklad(json.doklad);
+        else {
+          setDoklad(json.doklad);
+          setPrilohy(json.prilohy ?? []);
+        }
       })
       .catch(() => !cancelled && setError("Nepodařilo se načíst doklad."))
       .finally(() => !cancelled && setLoading(false));
@@ -49,6 +57,19 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
       cancelled = true;
     };
   }, [id]);
+
+  async function pridatStranu(file: File) {
+    setNahravamStranu(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`/api/doklady/${id}/prilohy`, { method: "POST", body: formData });
+      const json = await res.json();
+      if (json.priloha) setPrilohy((p) => [...p, json.priloha]);
+    } finally {
+      setNahravamStranu(false);
+    }
+  }
 
   function updateField<K extends keyof FullDoklad>(key: K, value: FullDoklad[K]) {
     setDoklad((d) => (d ? { ...d, [key]: value } : d));
@@ -95,19 +116,56 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
 
         {!loading && doklad && (
           <>
-            <div style={{ marginBottom: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7, marginBottom: 12 }}>
               <a href={doklad.drive_file_url ?? undefined} target="_blank" rel="noreferrer">
                 <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "11px 13px", background: "var(--purple-pale)", borderRadius: 10 }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.8">
                     <circle cx="10.5" cy="10.5" r="6.5" />
                     <path d="M15.5 15.5L20 20" strokeLinecap="round" />
                   </svg>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Náhled dokladu</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>
+                    {prilohy.length > 0 ? "Náhled dokladu — strana 1" : "Náhled dokladu"}
+                  </span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="2" style={{ marginLeft: "auto" }}>
                     <path d="M7 17L17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
               </a>
+              {prilohy.map((p, i) => (
+                <a href={p.drive_file_url} target="_blank" rel="noreferrer" key={p.id}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "11px 13px", background: "var(--purple-pale)", borderRadius: 10 }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="1.8">
+                      <circle cx="10.5" cy="10.5" r="6.5" />
+                      <path d="M15.5 15.5L20 20" strokeLinecap="round" />
+                    </svg>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--purple)" }}>Strana {i + 2}</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" strokeWidth="2" style={{ marginLeft: "auto" }}>
+                      <path d="M7 17L17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </a>
+              ))}
+              <input
+                ref={strankaRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void pridatStranu(file);
+                }}
+              />
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: "auto", borderRadius: 10, padding: "9px 13px", gap: 8, fontSize: 12.5, fontWeight: 700 }}
+                onClick={() => strankaRef.current?.click()}
+                disabled={nahravamStranu}
+              >
+                {nahravamStranu ? "Nahrávám…" : "+ Přidat další stranu"}
+              </button>
             </div>
 
             <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontSize: 13, fontWeight: 700, color: "var(--ink)" }}>
