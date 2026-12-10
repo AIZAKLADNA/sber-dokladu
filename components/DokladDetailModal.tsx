@@ -26,6 +26,7 @@ type FullDoklad = {
   stredisko: string | null;
   predkontace_kod: string | null;
   zaplaceno: boolean;
+  stav: string;
   zdroj: string;
   drive_file_url: string | null;
   thumbnail_url: string | null;
@@ -93,6 +94,23 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(doklad),
       });
+      onClose();
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleApprove() {
+    if (!doklad) return;
+    setSaving(true);
+    try {
+      await fetch(`/api/doklady/${doklad.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(doklad),
+      });
+      await fetch(`/api/doklady/${doklad.id}/schvalit`, { method: "POST" });
       onClose();
       router.refresh();
     } finally {
@@ -283,6 +301,11 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
               <button className="primary" onClick={handleSave} disabled={saving}>
                 {saving ? "Ukládám…" : "Uložit"}
               </button>
+              {doklad.stav === "ke_kontrole" && (
+                <button className="primary" style={{ background: "var(--green)" }} onClick={handleApprove} disabled={saving}>
+                  {saving ? "…" : "Schválit"}
+                </button>
+              )}
             </div>
 
             <button

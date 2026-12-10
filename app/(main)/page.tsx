@@ -1,5 +1,5 @@
 import { getSupabase } from "@/lib/supabase";
-import { ApproveButton } from "@/components/ApproveButton";
+import { InboxList } from "@/components/InboxList";
 
 export const dynamic = "force-dynamic";
 
@@ -11,18 +11,6 @@ type DokladRow = {
   celkem: number | null;
   zdroj: string;
 };
-
-function formatCastka(v: number | null) {
-  if (v == null) return "–";
-  return new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK", maximumFractionDigits: 0 }).format(v);
-}
-
-function formatDatum(v: string | null) {
-  if (!v) return "–";
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return v;
-  return new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric" }).format(d);
-}
 
 async function getPending(): Promise<DokladRow[]> {
   try {
@@ -41,13 +29,6 @@ async function getPending(): Promise<DokladRow[]> {
   }
 }
 
-const ZDROJ_LABEL: Record<string, string> = {
-  foto: "rozpoznáno z fotky",
-  soubor: "rozpoznáno ze souboru",
-  isdoc: "načteno z ISDOC",
-  rucne: "zadáno ručně",
-};
-
 export default async function InboxPage() {
   const rows = await getPending();
 
@@ -63,20 +44,7 @@ export default async function InboxPage() {
             Žádné doklady ke schválení — nový přidáš tlačítkem „Nahrát doklad".
           </p>
         )}
-        {rows.map((r) => (
-          <div className="inbox-row" key={r.id}>
-            <span className="dot" />
-            <div className="info">
-              <div className="vendor">{r.dodavatel || "Neznámý dodavatel"}</div>
-              <div className="meta">
-                {r.typ === "faktura" ? "Faktura" : "Účtenka"} · {formatDatum(r.datum_vystaveni)} ·{" "}
-                {ZDROJ_LABEL[r.zdroj] ?? r.zdroj}
-              </div>
-            </div>
-            <span className="amount">{formatCastka(r.celkem)}</span>
-            <ApproveButton id={r.id} />
-          </div>
-        ))}
+        <InboxList rows={rows} />
       </div>
     </>
   );
