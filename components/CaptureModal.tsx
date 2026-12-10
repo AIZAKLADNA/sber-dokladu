@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useStrediska } from "@/lib/useStrediska";
 import { usePredkontace } from "@/lib/usePredkontace";
 import { AresKontrola } from "@/components/AresKontrola";
-import { parseCastku } from "@/lib/format";
 import { mergeDalsiStrana } from "@/lib/mergeDalsiStrana";
+import { CastkaInput } from "@/components/CastkaInput";
 
 type Step = "type" | "loading" | "review" | "error";
 
@@ -318,19 +318,19 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
               )}
               <div className="review-field">
                 <label>Sazba DPH</label>
-                <input value={doklad.sazba_dph ?? ""} onChange={(e) => updateField("sazba_dph", parseCastku(e.target.value))} />
+                <CastkaInput value={doklad.sazba_dph} onChange={(v) => updateField("sazba_dph", v)} />
               </div>
               <div className="review-field">
                 <label>Bez DPH</label>
-                <input value={doklad.zaklad_bez_dph ?? ""} onChange={(e) => updateField("zaklad_bez_dph", parseCastku(e.target.value))} />
+                <CastkaInput value={doklad.zaklad_bez_dph} onChange={(v) => updateField("zaklad_bez_dph", v)} />
               </div>
               <div className="review-field">
                 <label>DPH</label>
-                <input value={doklad.dph ?? ""} onChange={(e) => updateField("dph", parseCastku(e.target.value))} />
+                <CastkaInput value={doklad.dph} onChange={(v) => updateField("dph", v)} />
               </div>
               <div className="review-field full">
                 <label>Celkem</label>
-                <input value={doklad.celkem ?? ""} onChange={(e) => updateField("celkem", parseCastku(e.target.value))} />
+                <CastkaInput value={doklad.celkem} onChange={(v) => updateField("celkem", v)} />
               </div>
               <div className="review-field full">
                 <label>Středisko</label>
