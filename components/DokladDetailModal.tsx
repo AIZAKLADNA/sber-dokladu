@@ -131,12 +131,12 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
               </div>
               <div className="review-field">
                 <label>Datum vystavení</label>
-                <input value={doklad.datum_vystaveni ?? ""} onChange={(e) => updateField("datum_vystaveni", e.target.value)} />
+                <input type="date" value={doklad.datum_vystaveni ?? ""} onChange={(e) => updateField("datum_vystaveni", e.target.value)} />
               </div>
               {doklad.typ === "faktura" && (
                 <div className="review-field">
                   <label>Splatnost</label>
-                  <input value={doklad.splatnost ?? ""} onChange={(e) => updateField("splatnost", e.target.value)} />
+                  <input type="date" value={doklad.splatnost ?? ""} onChange={(e) => updateField("splatnost", e.target.value)} />
                 </div>
               )}
               <div className="review-field">
