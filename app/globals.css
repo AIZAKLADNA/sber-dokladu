@@ -44,7 +44,7 @@ body {
     radial-gradient(ellipse 60% 55% at 30% 55%, #cfaee8 0%, transparent 65%),
     radial-gradient(ellipse 65% 60% at 90% 85%, #abc9ec 0%, transparent 65%);
   background-attachment: fixed;
-  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
