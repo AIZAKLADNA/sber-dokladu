@@ -345,14 +345,15 @@ body {
 /* ---- nastavení: střediska a dodavatelé ---- */
 .settings-actions { margin-top: 0; }
 .settings-actions button { flex: none; padding: 11px 16px; }
-.settings-form { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; align-items: end; margin-top: 12px; }
-.settings-list { display: flex; flex-direction: column; }
+.settings-form { display: grid; grid-template-columns: 1fr 1fr 130px auto; gap: 10px; align-items: end; margin-top: 12px; }
+.settings-list { display: flex; flex-direction: column; overflow-x: auto; }
 .settings-row {
-  display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; align-items: center;
-  padding: 9px 0; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: 1fr 1fr 130px auto; gap: 10px; align-items: center;
+  padding: 9px 0; border-top: 1px solid var(--line); min-width: 560px;
 }
 .settings-row:first-of-type { border-top: none; }
 .settings-row .nazev { font-size: 13px; font-weight: 700; color: var(--ink); }
+.settings-row .poznamka { font-size: 12px; color: var(--ink-faint); }
 .settings-row .kod { font-size: 12px; font-weight: 600; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 .settings-del {
   width: 26px; height: 26px; border-radius: 999px; border: none; cursor: pointer;

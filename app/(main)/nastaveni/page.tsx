@@ -7,7 +7,7 @@ async function getData() {
   const supabase = getSupabase();
 
   const [strediskaRes, mapaRes, dokladyRes] = await Promise.all([
-    supabase.from("strediska").select("id, nazev, pohoda_kod").order("nazev"),
+    supabase.from("strediska").select("id, nazev, pohoda_kod, poznamka").order("nazev"),
     supabase.from("dodavatele_stredisko").select("dodavatel, stredisko"),
     supabase.from("doklady").select("dodavatel").not("dodavatel", "is", null),
   ]);

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Stredisko = { id: string; nazev: string; pohoda_kod: string | null };
+type Stredisko = { id: string; nazev: string; pohoda_kod: string | null; poznamka: string | null };
 type Mapa = { dodavatel: string; stredisko: string };
 
 export function NastaveniClient({
@@ -18,7 +18,11 @@ export function NastaveniClient({
   const router = useRouter();
   const [nazev, setNazev] = useState("");
   const [kod, setKod] = useState("");
+  const [poznamka, setPoznamka] = useState("");
   const [saving, setSaving] = useState(false);
+  const [poznamky, setPoznamky] = useState<Record<string, string>>(
+    Object.fromEntries(strediska.map((s) => [s.id, s.poznamka ?? ""]))
+  );
   const [mapaLocal, setMapaLocal] = useState<Record<string, string>>(
     Object.fromEntries(mapa.map((m) => [m.dodavatel, m.stredisko]))
   );
@@ -30,11 +34,12 @@ export function NastaveniClient({
       const res = await fetch("/api/strediska", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nazev, pohoda_kod: kod }),
+        body: JSON.stringify({ nazev, pohoda_kod: kod, poznamka }),
       });
       if (res.ok) {
         setNazev("");
         setKod("");
+        setPoznamka("");
         router.refresh();
       }
     } finally {
@@ -45,6 +50,14 @@ export function NastaveniClient({
   async function smazatStredisko(id: string) {
     await fetch(`/api/strediska/${id}`, { method: "DELETE" });
     router.refresh();
+  }
+
+  async function ulozitPoznamku(id: string, text: string) {
+    await fetch(`/api/strediska/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ poznamka: text || null }),
+    });
   }
 
   async function zmenitStredisko(dodavatel: string, stredisko: string) {
@@ -62,7 +75,7 @@ export function NastaveniClient({
         <h3>Střediska</h3>
         <p style={{ fontSize: 12.5, color: "var(--ink-faint)", margin: "2px 0 0" }}>
           Zkratka je volitelná — vyplň ji stejnou, jakou má odpovídající předkontace v Pohodě, ať se export
-          spáruje správně.
+          spáruje správně. Poznámka je jen pro tebe.
         </p>
 
         {strediska.length > 0 && (
@@ -70,6 +83,13 @@ export function NastaveniClient({
             {strediska.map((s) => (
               <div className="settings-row" key={s.id}>
                 <span className="nazev">{s.nazev}</span>
+                <input
+                  className="poznamka"
+                  value={poznamky[s.id] ?? ""}
+                  placeholder="poznámka…"
+                  onChange={(e) => setPoznamky((p) => ({ ...p, [s.id]: e.target.value }))}
+                  onBlur={(e) => ulozitPoznamku(s.id, e.target.value)}
+                />
                 <span className="kod">{s.pohoda_kod || "—"}</span>
                 <button className="settings-del" aria-label="Smazat" onClick={() => smazatStredisko(s.id)}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -85,6 +105,10 @@ export function NastaveniClient({
           <div className="review-field">
             <label>Název střediska</label>
             <input value={nazev} onChange={(e) => setNazev(e.target.value)} placeholder="např. Výroba" />
+          </div>
+          <div className="review-field">
+            <label>Poznámka</label>
+            <input value={poznamka} onChange={(e) => setPoznamka(e.target.value)} placeholder="volitelné" />
           </div>
           <div className="review-field">
             <label>Zkratka předkontace v Pohodě</label>
