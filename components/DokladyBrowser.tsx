@@ -1,0 +1,84 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { FilterChips } from "@/components/FilterChips";
+import { MonthNav } from "@/components/MonthNav";
+import { DocRow, DocsHead } from "@/components/DocRow";
+import type { MonthGroup } from "@/lib/doklady";
+
+const FAKTURY_FILTERS = [
+  { value: "vse", label: "Vše" },
+  { value: "ke_kontrole", label: "Ke kontrole" },
+  { value: "zpracovano", label: "Zpracováno" },
+  { value: "vyexportovano", label: "Vyexportováno" },
+  { value: "nezaplaceno", label: "Nezaplaceno" },
+];
+
+export function DokladyBrowser({
+  months,
+  showPohodaExport,
+}: {
+  months: MonthGroup[];
+  showPohodaExport: boolean;
+}) {
+  const [filter, setFilter] = useState("vse");
+  const [i, setI] = useState(0);
+
+  const month = months[i];
+  const visibleRows = useMemo(() => {
+    if (!month) return [];
+    if (filter === "vse") return month.rows;
+    if (filter === "nezaplaceno") return month.rows.filter((r) => r.unpaid);
+    return month.rows.filter((r) => r.status === (
+      filter === "ke_kontrole" ? "pending" : filter === "zpracovano" ? "done" : "exported"
+    ));
+  }, [month, filter]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <FilterChips options={FAKTURY_FILTERS} active={filter} onChange={setFilter} />
+
+      {months.length === 0 ? (
+        <div className="card">
+          <p style={{ fontSize: 13, color: "var(--ink-faint)", margin: 0 }}>
+            Zatím žádné doklady — přidáš je tlačítkem „Nahrát doklad".
+          </p>
+        </div>
+      ) : (
+        <>
+          <MonthNav
+            label={month.label}
+            onPrev={() => setI((v) => Math.min(v + 1, months.length - 1))}
+            onNext={() => setI((v) => Math.max(v - 1, 0))}
+            prevDisabled={i >= months.length - 1}
+            nextDisabled={i <= 0}
+            actions={
+              <>
+                {showPohodaExport && (
+                  <button className="icon-btn primary" aria-label="Pohoda XML" data-tooltip="Pohoda XML">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v12" strokeLinecap="round" /><path d="M8 11l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 18h16" strokeLinecap="round" /></svg>
+                  </button>
+                )}
+                <button className="icon-btn" aria-label="Přehled PDF" data-tooltip="Přehled PDF" onClick={() => window.print()}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 9V3h12v6" strokeLinecap="round" strokeLinejoin="round" /><rect x="4" y="9" width="16" height="8" rx="1.5" /><path d="M6 14h12v7H6z" /></svg>
+                </button>
+              </>
+            }
+          />
+          <div className="card">
+            <DocsHead />
+            <div>
+              {visibleRows.length === 0 ? (
+                <p style={{ fontSize: 13, color: "var(--ink-faint)", margin: "8px 0 0" }}>
+                  V tomhle měsíci podle filtru nic není.
+                </p>
+              ) : (
+                visibleRows.map((r) => <DocRow key={r.id} {...r} />)
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
