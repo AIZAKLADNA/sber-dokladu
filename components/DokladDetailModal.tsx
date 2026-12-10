@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStrediska } from "@/lib/useStrediska";
 import { usePredkontace } from "@/lib/usePredkontace";
+import { AresKontrola } from "@/components/AresKontrola";
 
 type Priloha = { id: string; drive_file_url: string; poradi: number };
 
@@ -207,6 +208,14 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
                 <label>DIČ</label>
                 <input value={doklad.dic ?? ""} onChange={(e) => updateField("dic", e.target.value)} />
               </div>
+              <AresKontrola
+                ico={doklad.ico}
+                dic={doklad.dic}
+                onPouzit={({ dodavatel, dic }) => {
+                  updateField("dodavatel", dodavatel);
+                  updateField("dic", dic);
+                }}
+              />
               <div className="review-field">
                 <label>Číslo dokladu</label>
                 <input value={doklad.cislo_dokladu ?? ""} onChange={(e) => updateField("cislo_dokladu", e.target.value)} />
