@@ -43,9 +43,25 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "zaplaceno",
   ] as const;
 
+  const numericFields = ["sazba_dph", "zaklad_bez_dph", "dph", "celkem"] as const;
+  const formaUhradyPovolene = ["draft", "cash", "creditcard", "postal", "cheque", "encashment", "compensation"];
+  const uctenkaZpusobPovolene = ["zavazek", "pokladna"];
+
   const update: Record<string, unknown> = {};
   for (const key of allowed) {
-    if (key in body) update[key] = body[key];
+    if (!(key in body)) continue;
+    const value = body[key];
+
+    if ((numericFields as readonly string[]).includes(key)) {
+      if (value !== null && typeof value !== "number") continue;
+      update[key] = value;
+      continue;
+    }
+    if (key === "forma_uhrady" && value !== null && !formaUhradyPovolene.includes(value)) continue;
+    if (key === "uctenka_zpusob" && value !== null && !uctenkaZpusobPovolene.includes(value)) continue;
+    if (key === "zaplaceno" && typeof value !== "boolean") continue;
+
+    update[key] = value;
   }
   update.updated_at = new Date().toISOString();
 

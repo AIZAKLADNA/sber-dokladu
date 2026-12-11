@@ -114,8 +114,10 @@ export async function extractDokladFromImage(
   }
 
   const p = parsed as Record<string, unknown>;
-  const num = (v: unknown): number | null =>
-    typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : null;
+  const num = (v: unknown): number | null => {
+    const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : null;
+    return n != null && Number.isFinite(n) ? n : null;
+  };
   const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 
   return {

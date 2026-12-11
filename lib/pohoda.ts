@@ -82,7 +82,7 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
   const mestoRadek = f.mesto ? `\n            <typ:city>${xmlEscape(f.mesto)}</typ:city>` : "";
   const pscRadek = f.psc ? `\n            <typ:zip>${xmlEscape(f.psc)}</typ:zip>` : "";
   const text = xmlEscape(f.popis || `${f.dodavatel || "Neznámý dodavatel"}${f.cislo_dokladu ? ` - ${f.cislo_dokladu}` : ""}`);
-  const forma = f.forma_uhrady || "draft";
+  const forma = xmlEscape(f.forma_uhrady || "draft");
   const ucet = parseUcet(f.cislo_uctu);
   const ucetRadek = ucet
     ? `\n        <inv:paymentAccount>\n          <typ:accountNo>${xmlEscape(ucet.accountNo)}</typ:accountNo>\n          <typ:bankCode>${xmlEscape(ucet.bankCode)}</typ:bankCode>\n        </inv:paymentAccount>`

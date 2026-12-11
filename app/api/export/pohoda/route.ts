@@ -58,10 +58,17 @@ export async function GET(request: NextRequest) {
   }
   const encoded = iconv.encode(xml, "win1250");
 
-  await supabase
+  const { error: stavError } = await supabase
     .from("doklady")
     .update({ stav: "vyexportovano", updated_at: new Date().toISOString() })
     .in("id", data.map((d) => d.id));
+
+  if (stavError) {
+    // Soubor je už správně sestavený a stahuje se dál - jen se nepovedlo
+    // označit doklady jako vyexportované, což by hrozilo duplicitním
+    // exportem příště. Zalogováno ať se to dá dohledat, kdyby nastalo.
+    console.error("Export do Pohody: označení dokladů jako vyexportováno selhalo:", stavError.message);
+  }
 
   const nazevSouboru = typ === "uctenka" ? `uctenka-${zpusob}` : typ;
 

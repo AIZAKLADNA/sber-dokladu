@@ -1,31 +1,54 @@
 # Sběr dokladů
 
-Appka pro sběr přijatých faktur, účtenek a jejich export do Pohody pro Jana Palle s.r.o.
-Next.js (App Router) + TypeScript + Tailwind, nasazeno na Vercelu, data v Supabase
-(stejný projekt jako `firemni-app`, nové tabulky).
+Appka pro sběr přijatých faktur a účtenek a jejich export do Pohody, pro Jana Palle s.r.o.
+Next.js (App Router) + TypeScript, nasazeno na Vercelu, data v Supabase
+(stejný projekt jako `firemni-app`, vlastní tabulky).
 
-## Stav k 9. 12. 2026
-
-**Reálné napojení na rozpoznávání, Disk a databázi je hotové** (zatím
-nevyzkoušené naostro — potřebuje nastavené proměnné prostředí, viz níž).
-Vizuál: postranní panel, duhová pastelová paleta, podle finálního návrhu.
-
-### Jak appka teď skutečně funguje
+## Jak appka funguje
 
 1. **Nahrát doklad** → vyber Faktura/Účtenka → **Vyfotit** / **Vybrat soubor**
    / **Nahrát ISDOC**.
 2. Fotka/soubor jde na `/api/doklady/extract`: zmenší se (`lib/image.ts`),
-   pošle se na **Gemini API** (`lib/gemini.ts`, model `gemini-2.0-flash-lite`,
-   zdarma bez karty) na rozpoznání polí, nahraje se na **Google Disk**
-   (`lib/googleDrive.ts`, service account) a uloží se jako řádek do Supabase
-   tabulky `doklady` se stavem `ke_kontrole`.
+   pošle se na **Gemini API** (`lib/gemini.ts`, model `gemini-3.5-flash-lite`,
+   zdarma bez karty, s automatickým opakováním při přetížení) na rozpoznání
+   polí, nahraje se na **Google Disk** (`lib/googleDrive.ts`, OAuth2
+   uživatelské oprávnění — ne service account, ten nemá na osobním Disku
+   žádný prostor) pod jménem podle čísla dokladu a dodavatele
+   (`lib/filename.ts`), a uloží se jako řádek do Supabase tabulky `doklady`
+   se stavem `ke_kontrole`.
 3. ISDOC jde na `/api/doklady/isdoc` — žádné AI, jen parsování XML
-   (`lib/isdoc.ts`) — **potřebuje ověřit na reálném souboru od dodavatele**,
-   přesné názvy polí v ISDOC schématu se mezi verzemi/dodavateli mohou lišit.
-4. V kontrolním okně se dá vše opravit → **Potvrdit doklad** uloží opravy
-   (`PATCH /api/doklady/[id]`) a appka tě pošle na **Čeká na vyřízení**.
-5. Tam je doklad vidět skutečně (čte se živě ze Supabase) → **Schválit**
-   (`POST /api/doklady/[id]/schvalit`) nastaví stav na `zpracovano`.
+   (`lib/isdoc.ts`).
+4. Appka hlídá duplicity (stejný dodavatel + číslo dokladu, `lib/duplicity.ts`)
+   a u víceslistových dokladů jde přidat další stranu — částky z poslední
+   přidané strany se propíšou do dokladu (`lib/mergeDalsiStrana.ts`).
+5. V kontrolním okně (focení i pozdější detail dokladu) se dá vše opravit,
+   doplnit středisko/předkontaci/formu úhrady, ověřit IČO/DIČ/adresu v ARESu
+   (`/api/ares/[ico]`) → **Potvrdit** / **Uložit** / **Schválit** / **Smazat**.
+6. **Čeká na vyřízení** čte živě ze Supabase, doklad jde otevřít, opravit,
+   schválit (`POST /api/doklady/[id]/schvalit` → stav `zpracovano`) nebo
+   smazat.
+7. **Export do Pohody** (`/api/export/pohoda`) — podle typu dokladu a volby:
+   - faktury → `invoiceType=receivedInvoice`
+   - účtenky „Ostatní závazky" → `invoiceType=commitment`
+   - účtenky „Pokladna" (placeno hotově hned) → `voucher.xsd`, výdajový
+     pokladní doklad (vyžaduje `POHODA_POKLADNA_KOD`)
+
+   Všechny tři cesty sdílí `lib/pohoda.ts` (faktury/závazky) nebo
+   `lib/pohodaVoucher.ts` (pokladna) a posílají dodavatele včetně IČO/DIČ/
+   adresy/čísla účtu, formu úhrady a vlastní text k dokladu. Po úspěšném
+   exportu se doklady označí jako `vyexportovano`.
+
+### Nastavení (v appce, ne jen v databázi)
+
+- **Střediska** — vlastní kategorie pro interní přehled (Administrativa,
+  Výroba, Prodejna, Marketing...), nezávislé na Pohodě. Jde přidat/upravit/
+  smazat, s volitelnou poznámkou.
+- **Dodavatelé** — přiřazení střediska (zapamatuje se napořád, nové doklady
+  od stejného dodavatele se přiřadí automaticky), plus volitelné číslo účtu
+  a adresa (master data, mají přednost před tím, co přečte AI/ISDOC).
+- **Předkontace** — zatím jen přes SQL do tabulky `predkontace` (agenda
+  `faktura`/`uctenka`, sloupce `zkratka`/`popis`/`md`/`dal`), appka nemá
+  vlastní UI pro správu.
 
 ### Rozpoznávání — proč Gemini, ne Document AI/Mindee
 
@@ -33,49 +56,32 @@ Google Document AI i Mindee (po 14denním trialu) vyžadují placení/kartu.
 Gemini API přes Google AI Studio je zdarma bez karty, a protože appka běží
 pro uživatelku v EU, platí na ni (podle oficiálních podmínek Google) stejná
 pravidla ochrany dat jako na placené verzi — žádné trénování, žádné čtení
-lidmi. Limit zdarma: 500 požadavků/den na `gemini-2.0-flash-lite`, při
-běžném objemu appky daleko stačí.
+lidmi.
 
-### Zbytek rozložení (zatím vizuální prototyp)
+### Co zatím zůstává stub
 
-- **Přehled, Faktury, Účtenky, Náklady** — KPI, tabulky a přepínač měsíců
-  fungují se vzorovými/napojenými daty podle finálního návrhu.
-- **Banka, Daně a odvody, Nastavení** — zatím jen rámeček.
-- **Dodavatelé** — top 5 + tabulka se středisky, zatím vzorová data (přiřazení
-  střediska z `Nastavení` do tabulky `dodavatele_stredisko` ještě není
-  propojené).
+- **Banka, Daně a odvody** — zatím jen rámeček, obsah se ještě domlouvá.
+- **Bankovní účet dodavatele z Registru plátců DPH** — záměrně neřešeno
+  (běží přes starší SOAP rozhraní); řeší se ručním doplněním v Nastavení.
 
-## Nastavení (co musí proběhnout, než appka reálně zpracuje doklad)
+## Proměnné prostředí (Vercel → Project → Settings → Environment Variables)
 
-1. **Supabase** — v SQL editoru spustit `Moje vložené soubory/supabase-schema.sql`
-   (lokálně u appky, mimo git).
-2. **Google Cloud** — projekt, zapnuté Drive API, service account s klíčem,
-   na Disku nasdílená složka tomu service accountu (Editor).
-3. **Google AI Studio** (aistudio.google.com) — API klíč pro Gemini.
-4. Ve **Vercelu** nastavit proměnné (Project → Settings → Environment Variables):
-   - `APP_PASSWORD`, `AUTH_SECRET` (stejné jako dřív)
-   - `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (stejné jako u firemni-app)
-   - `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`
-     (pole `private_key` ze staženého JSON klíče, i se začátkem
-     `-----BEGIN PRIVATE KEY-----`), `GOOGLE_DRIVE_FOLDER_ID`
-   - `GEMINI_API_KEY`
-5. **Redeploy** (Deployments → „⋯" u posledního nasazení → Redeploy).
+- `APP_PASSWORD`, `AUTH_SECRET` — sdílené heslo appky (žádné jednotlivé účty)
+- `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
+- `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`,
+  `GOOGLE_OAUTH_REFRESH_TOKEN` — jednorázově získané přes `/api/auth/google/start`
+- `GOOGLE_DRIVE_FOLDER_ID` — jen ID složky, ne celá URL
+- `GEMINI_API_KEY`
+- `POHODA_ICO` — IČO firmy, pro párování importu se správnou účetní jednotkou
+- `POHODA_POKLADNA_KOD` — zkratka pokladny v Pohodě (export účtenek placených hotově)
+
+Po přidání/změně proměnné je potřeba **Redeploy** (Deployments → „⋯" u
+posledního nasazení).
 
 ## Zaheslování appky
 
 Jedno sdílené heslo, ne jednotlivé účty (`APP_PASSWORD` + `AUTH_SECRET`).
-Middleware chrání vše kromě `/login`.
-
-## Příští kroky
-
-1. Vyzkoušet celý tok naostro (fotka → Gemini → Disk → Supabase → schválení).
-2. Ověřit `lib/isdoc.ts` na reálném ISDOC souboru a doladit cesty k polím.
-3. **Pohoda XML export** — dataPack, `receivedInvoice`, pro faktury; účtenky
-   zatím jen PDF/tisk (jiná agenda v Pohodě, formát se teprve řeší).
-4. Propojit přiřazení středisek (Nastavení → `dodavatele_stredisko`) se
-   skutečnými doklady a stránkou Dodavatelé.
-5. `mesicni_souhrny` — naplňovat při schválení/exportu, aby fungovalo
-   meziroční porovnání na Přehledu i po smazání starších dokladů.
+Middleware chrání vše kromě `/login` a `/api/login`.
 
 ## Nasazení
 
@@ -85,3 +91,6 @@ git add -A
 git commit -m "popis změny"
 git push
 ```
+
+Změny v databázi (nové sloupce/tabulky) se pouští ručně v Supabase SQL
+Editoru — appka sama žádné migrace nespouští.
