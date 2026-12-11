@@ -24,6 +24,7 @@ export function NastaveniClient({
   dodavatele: string[];
 }) {
   const router = useRouter();
+  const [tab, setTab] = useState<"strediska" | "dodavatele">("strediska");
   const predkontaceFaktura = usePredkontace("faktura");
   const predkontaceUctenka = usePredkontace("uctenka");
   const [nazev, setNazev] = useState("");
@@ -116,6 +117,16 @@ export function NastaveniClient({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div className="type-row" style={{ marginBottom: 0 }}>
+        <button className={`type-chip ${tab === "strediska" ? "active" : ""}`} onClick={() => setTab("strediska")}>
+          Střediska
+        </button>
+        <button className={`type-chip ${tab === "dodavatele" ? "active" : ""}`} onClick={() => setTab("dodavatele")}>
+          Dodavatelé
+        </button>
+      </div>
+
+      {tab === "strediska" && (
       <div className="card">
         <h3>Střediska</h3>
         <p style={{ fontSize: 12.5, color: "var(--ink-faint)", margin: "2px 0 0" }}>
@@ -247,7 +258,9 @@ export function NastaveniClient({
           </div>
         </div>
       </div>
+      )}
 
+      {tab === "dodavatele" && (
       <div className="card">
         <h3>Dodavatelé</h3>
         <p style={{ fontSize: 12.5, color: "var(--ink-faint)", margin: "2px 0 0" }}>
@@ -331,6 +344,7 @@ export function NastaveniClient({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
