@@ -8,6 +8,7 @@ import { AresKontrola } from "@/components/AresKontrola";
 import { mergeDalsiStrana } from "@/lib/mergeDalsiStrana";
 import { CastkaInput } from "@/components/CastkaInput";
 import { formatCastka, formatDenMesic } from "@/lib/format";
+import { UcetVarovani } from "@/components/UcetVarovani";
 
 type Step = "type" | "loading" | "review" | "error";
 
@@ -70,7 +71,7 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
   const strediska = useStrediska();
   const [step, setStep] = useState<Step>("type");
   const [docType, setDocType] = useState<"faktura" | "uctenka">("faktura");
-  const predkontace = usePredkontace(docType);
+  const [predkontace] = usePredkontace(docType);
   const [loadingLabel, setLoadingLabel] = useState("Rozpoznávám údaje z fotky…");
   const [errorMsg, setErrorMsg] = useState("");
   const [doklad, setDoklad] = useState<Doklad | null>(null);
@@ -390,6 +391,9 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
                   onChange={(e) => updateField("cislo_uctu", e.target.value)}
                   placeholder="123456789/0100"
                 />
+                {(docType === "faktura" || doklad.uctenka_zpusob !== "pokladna") && (
+                  <UcetVarovani cisloUctu={doklad.cislo_uctu} />
+                )}
               </div>
               <div className="review-field">
                 <label>Číslo dokladu</label>

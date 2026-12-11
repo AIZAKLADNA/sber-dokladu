@@ -7,6 +7,7 @@ import { usePredkontace } from "@/lib/usePredkontace";
 import { AresKontrola } from "@/components/AresKontrola";
 import { mergeDalsiStrana } from "@/lib/mergeDalsiStrana";
 import { CastkaInput } from "@/components/CastkaInput";
+import { UcetVarovani } from "@/components/UcetVarovani";
 
 type Priloha = { id: string; drive_file_url: string; poradi: number };
 
@@ -44,7 +45,7 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
   const strediska = useStrediska();
   const [doklad, setDoklad] = useState<FullDoklad | null>(null);
   const [prilohy, setPrilohy] = useState<Priloha[]>([]);
-  const predkontace = usePredkontace(doklad?.typ === "uctenka" ? "uctenka" : "faktura");
+  const [predkontace] = usePredkontace(doklad?.typ === "uctenka" ? "uctenka" : "faktura");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [nahravamStranu, setNahravamStranu] = useState(false);
@@ -268,6 +269,9 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
                   onChange={(e) => updateField("cislo_uctu", e.target.value)}
                   placeholder="123456789/0100"
                 />
+                {(doklad.typ === "faktura" || doklad.uctenka_zpusob !== "pokladna") && (
+                  <UcetVarovani cisloUctu={doklad.cislo_uctu} />
+                )}
               </div>
               <div className="review-field">
                 <label>Číslo dokladu</label>

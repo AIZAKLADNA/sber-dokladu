@@ -24,9 +24,13 @@ export function NastaveniClient({
   dodavatele: string[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"strediska" | "dodavatele">("strediska");
-  const predkontaceFaktura = usePredkontace("faktura");
-  const predkontaceUctenka = usePredkontace("uctenka");
+  const [tab, setTab] = useState<"strediska" | "dodavatele" | "predkontace">("strediska");
+  const [predkontaceFaktura, nacistPredkontaceFaktura] = usePredkontace("faktura");
+  const [predkontaceUctenka, nacistPredkontaceUctenka] = usePredkontace("uctenka");
+  const [predAgenda, setPredAgenda] = useState<"faktura" | "uctenka">("faktura");
+  const [predZkratka, setPredZkratka] = useState("");
+  const [predPopis, setPredPopis] = useState("");
+  const [predSaving, setPredSaving] = useState(false);
   const [nazev, setNazev] = useState("");
   const [kod, setKod] = useState("");
   const [poznamka, setPoznamka] = useState("");
@@ -115,6 +119,30 @@ export function NastaveniClient({
     });
   }
 
+  async function pridatPredkontaci() {
+    if (!predZkratka.trim() || !predPopis.trim()) return;
+    setPredSaving(true);
+    try {
+      const res = await fetch("/api/predkontace", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agenda: predAgenda, zkratka: predZkratka, popis: predPopis }),
+      });
+      if (res.ok) {
+        setPredZkratka("");
+        setPredPopis("");
+        predAgenda === "faktura" ? nacistPredkontaceFaktura() : nacistPredkontaceUctenka();
+      }
+    } finally {
+      setPredSaving(false);
+    }
+  }
+
+  async function smazatPredkontaci(id: string, agenda: "faktura" | "uctenka") {
+    await fetch(`/api/predkontace/${id}`, { method: "DELETE" });
+    agenda === "faktura" ? nacistPredkontaceFaktura() : nacistPredkontaceUctenka();
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="type-row" style={{ marginBottom: 0 }}>
@@ -123,6 +151,9 @@ export function NastaveniClient({
         </button>
         <button className={`type-chip ${tab === "dodavatele" ? "active" : ""}`} onClick={() => setTab("dodavatele")}>
           Dodavatelé
+        </button>
+        <button className={`type-chip ${tab === "predkontace" ? "active" : ""}`} onClick={() => setTab("predkontace")}>
+          Předkontace
         </button>
       </div>
 
@@ -343,6 +374,74 @@ export function NastaveniClient({
             })}
           </div>
         )}
+      </div>
+      )}
+
+      {tab === "predkontace" && (
+      <div className="card">
+        <h3>Předkontace</h3>
+        <p style={{ fontSize: 12.5, color: "var(--ink-faint)", margin: "2px 0 0" }}>
+          Seznam zkratek pro export do Pohody, zvlášť pro faktury a účtenky. Klidně smaž ty, co nikdy
+          nepoužíváš.
+        </p>
+
+        {(predkontaceFaktura.length > 0 || predkontaceUctenka.length > 0) && (
+          <div className="settings-list">
+            <div className="pred-head">
+              <span>Agenda</span>
+              <span>Zkratka</span>
+              <span>Popis</span>
+              <span />
+            </div>
+            {predkontaceFaktura.map((p) => (
+              <div className="pred-row" key={p.id}>
+                <span className="kod">Faktura</span>
+                <span className="kod">{p.zkratka}</span>
+                <span className="nazev">{p.popis}</span>
+                <button className="settings-del" aria-label="Smazat" onClick={() => smazatPredkontaci(p.id, "faktura")}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+            ))}
+            {predkontaceUctenka.map((p) => (
+              <div className="pred-row" key={p.id}>
+                <span className="kod">Účtenka</span>
+                <span className="kod">{p.zkratka}</span>
+                <span className="nazev">{p.popis}</span>
+                <button className="settings-del" aria-label="Smazat" onClick={() => smazatPredkontaci(p.id, "uctenka")}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="settings-form">
+          <div className="review-field">
+            <label>Agenda</label>
+            <select value={predAgenda} onChange={(e) => setPredAgenda(e.target.value as "faktura" | "uctenka")}>
+              <option value="faktura">Faktura</option>
+              <option value="uctenka">Účtenka</option>
+            </select>
+          </div>
+          <div className="review-field">
+            <label>Zkratka v Pohodě</label>
+            <input value={predZkratka} onChange={(e) => setPredZkratka(e.target.value)} placeholder="např. PHM" />
+          </div>
+          <div className="review-field">
+            <label>Popis</label>
+            <input value={predPopis} onChange={(e) => setPredPopis(e.target.value)} placeholder="např. Pohonné hmoty" />
+          </div>
+          <div className="settings-actions">
+            <button className="primary" disabled={predSaving || !predZkratka.trim() || !predPopis.trim()} onClick={pridatPredkontaci}>
+              Přidat
+            </button>
+          </div>
+        </div>
       </div>
       )}
     </div>

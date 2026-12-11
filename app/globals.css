@@ -407,6 +407,17 @@ body {
   padding: 0 0 12px; margin-top: -2px;
 }
 
+.pred-head, .pred-row {
+  display: grid; grid-template-columns: 80px 90px 1fr auto; gap: 10px; align-items: center;
+}
+.pred-head {
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
+  color: var(--ink-faint); padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 2px;
+}
+.pred-row { padding: 8px 0; border-top: 1px solid var(--line); }
+.pred-row:first-of-type { border-top: none; }
+.pred-row .nazev { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+
 /* ---- rozbalovací měsíce (jen Hodiny zatím nejsou, ale třída se hodí jinde) ---- */
 .chev { color: var(--ink-faint); transition: transform 0.15s; }
 .month-acc.open .chev { transform: rotate(90deg); }
