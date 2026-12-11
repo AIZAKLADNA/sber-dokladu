@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   const supabase = getSupabase();
   let query = supabase
     .from("doklady")
-    .select("id, cislo_dokladu, dodavatel, ico, dic, cislo_uctu, ulice, mesto, psc, datum_vystaveni, splatnost, sazba_dph, zaklad_bez_dph, dph, celkem, predkontace_kod, forma_uhrady, popis")
+    .select("id, cislo_dokladu, dodavatel, ico, dic, cislo_uctu, ulice, mesto, psc, datum_vystaveni, splatnost, sazba_dph, zaklad_bez_dph, dph, celkem, predkontace_kod, forma_uhrady, popis, mena, kurz, mnozstvi_meny")
     .eq("typ", typ)
     .gte("datum_vystaveni", from)
     .lt("datum_vystaveni", to);

@@ -33,6 +33,9 @@ export type PohodaFaktura = {
   predkontace_kod?: string | null; // zkratka předkontace v Pohodě, vybraná ručně na dokladu
   forma_uhrady?: PohodaFormaUhrady | null;
   popis?: string | null; // text k dokladu - čeho se to týká
+  mena?: string | null; // kód cizí měny (EUR, GBP...), null/"CZK" = doklad je v korunách
+  kurz?: number | null; // kurz ČNB k datu vystavení (Kč za `mnozstvi_meny` jednotek měny)
+  mnozstvi_meny?: number | null; // základ kurzu dle ČNB, obvykle 1 (u některých měn 100)
 };
 
 export function xmlEscape(value: string): string {
@@ -65,14 +68,31 @@ export function parseUcet(ucet: string | null | undefined): { accountNo: string;
   return { accountNo, bankCode };
 }
 
+/** Převede částku v cizí měně na Kč podle kurzu ČNB (Kč za `mnozstvi` jednotek). */
+function naKorunyPodleKurzu(castkaCizi: number | null, kurz: number | null, mnozstvi: number | null): number | null {
+  if (castkaCizi == null || kurz == null) return null;
+  return (castkaCizi * kurz) / (mnozstvi || 1);
+}
+
 function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedInvoice" | "commitment"): string {
   const symVar = xmlEscape(f.cislo_dokladu || `DOKLAD${index}`);
   const dodavatel = xmlEscape(f.dodavatel || "Neznámý dodavatel");
   const datum = f.datum_vystaveni || "";
   const splatnost = f.splatnost || f.datum_vystaveni || "";
   const sazba = sazbaNazev(f.sazba_dph);
-  const zaklad = castka(f.zaklad_bez_dph);
-  const dphCastka = castka(f.dph);
+
+  const cizi = !!f.mena && f.mena !== "CZK" && f.kurz != null;
+  // Když je doklad v cizí měně, zaklad_bez_dph/dph/celkem jsou částky V TÉ MĚNĚ
+  // (tak, jak jsou vytištěné na dokladu) - pro homeCurrency (Kč) se přepočítávají
+  // kurzem ČNB, pro foreignCurrency se posílají beze změny.
+  const zaklad = castka(cizi ? naKorunyPodleKurzu(f.zaklad_bez_dph, f.kurz ?? null, f.mnozstvi_meny ?? null) : f.zaklad_bez_dph);
+  const dphCastka = castka(cizi ? naKorunyPodleKurzu(f.dph, f.kurz ?? null, f.mnozstvi_meny ?? null) : f.dph);
+  const cizaMenaRadek = cizi
+    ? `\n          <inv:foreignCurrency>\n            <typ:unitPrice>${castka(f.zaklad_bez_dph)}</typ:unitPrice>\n            <typ:price>${castka(f.zaklad_bez_dph)}</typ:price>\n            <typ:priceVAT>${castka(f.dph)}</typ:priceVAT>\n          </inv:foreignCurrency>`
+    : "";
+  const cizaMenaSouhrn = cizi
+    ? `\n        <inv:foreignCurrency>\n          <typ:currency>\n            <typ:ids>${xmlEscape(f.mena as string)}</typ:ids>\n          </typ:currency>\n          <typ:rate>${f.kurz}</typ:rate>\n          <typ:amount>${f.mnozstvi_meny || 1}</typ:amount>\n          <typ:priceSum>${castka(f.celkem)}</typ:priceSum>\n        </inv:foreignCurrency>`
+    : "";
   const predkontace = f.predkontace_kod
     ? `\n        <inv:accounting>\n          <typ:ids>${xmlEscape(f.predkontace_kod)}</typ:ids>\n        </inv:accounting>`
     : "";
@@ -83,7 +103,9 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
   const pscRadek = f.psc ? `\n            <typ:zip>${xmlEscape(f.psc)}</typ:zip>` : "";
   const text = xmlEscape(f.popis || `${f.dodavatel || "Neznámý dodavatel"}${f.cislo_dokladu ? ` - ${f.cislo_dokladu}` : ""}`);
   const forma = xmlEscape(f.forma_uhrady || "draft");
-  const ucet = parseUcet(f.cislo_uctu);
+  // zahraniční účet (IBAN) do Pohody neposíláme - veřejné schéma umí jen
+  // český formát číslo/kód banky, posílat IBAN napůl rozsekaný by XML pokazilo
+  const ucet = cizi ? null : parseUcet(f.cislo_uctu);
   const ucetRadek = ucet
     ? `\n        <inv:paymentAccount>\n          <typ:accountNo>${xmlEscape(ucet.accountNo)}</typ:accountNo>\n          <typ:bankCode>${xmlEscape(ucet.bankCode)}</typ:bankCode>\n        </inv:paymentAccount>`
     : "";
@@ -117,11 +139,11 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
             <typ:unitPrice>${zaklad}</typ:unitPrice>
             <typ:price>${zaklad}</typ:price>
             <typ:priceVAT>${dphCastka}</typ:priceVAT>
-          </inv:homeCurrency>
+          </inv:homeCurrency>${cizaMenaRadek}
         </inv:invoiceItem>
       </inv:invoiceDetail>
       <inv:invoiceSummary>
-        <inv:roundingDocument>math2one</inv:roundingDocument>
+        <inv:roundingDocument>math2one</inv:roundingDocument>${cizaMenaSouhrn}
         <inv:homeCurrency>
           <typ:priceNone>0.00</typ:priceNone>
           <typ:priceLow>${sazba === "low" ? zaklad : "0.00"}</typ:priceLow>

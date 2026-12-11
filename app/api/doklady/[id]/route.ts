@@ -40,10 +40,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "uctenka_zpusob",
     "forma_uhrady",
     "popis",
+    "mena",
+    "kurz",
+    "mnozstvi_meny",
     "zaplaceno",
   ] as const;
 
-  const numericFields = ["sazba_dph", "zaklad_bez_dph", "dph", "celkem"] as const;
+  const numericFields = ["sazba_dph", "zaklad_bez_dph", "dph", "celkem", "kurz", "mnozstvi_meny"] as const;
   const formaUhradyPovolene = ["draft", "cash", "creditcard", "postal", "cheque", "encashment", "compensation"];
   const uctenkaZpusobPovolene = ["zavazek", "pokladna"];
 

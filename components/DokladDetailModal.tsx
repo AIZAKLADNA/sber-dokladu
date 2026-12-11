@@ -8,6 +8,7 @@ import { AresKontrola } from "@/components/AresKontrola";
 import { mergeDalsiStrana } from "@/lib/mergeDalsiStrana";
 import { CastkaInput } from "@/components/CastkaInput";
 import { UcetVarovani } from "@/components/UcetVarovani";
+import { KurzCnb } from "@/components/KurzCnb";
 
 type Priloha = { id: string; drive_file_url: string; poradi: number };
 
@@ -33,6 +34,9 @@ type FullDoklad = {
   uctenka_zpusob: "zavazek" | "pokladna" | null;
   forma_uhrady: string | null;
   popis: string | null;
+  mena: string | null;
+  kurz: number | null;
+  mnozstvi_meny: number | null;
   zaplaceno: boolean;
   stav: string;
   zdroj: string;
@@ -270,7 +274,13 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
                   placeholder="123456789/0100"
                 />
                 {(doklad.typ === "faktura" || doklad.uctenka_zpusob !== "pokladna") && (
-                  <UcetVarovani cisloUctu={doklad.cislo_uctu} />
+                  doklad.mena && doklad.mena !== "CZK" ? (
+                    <p style={{ fontSize: 11.5, color: "var(--ink-faint)", margin: "4px 0 0" }}>
+                      Zahraniční účet (IBAN) se do Pohody neposílá — zůstane jen tady pro tvoji potřebu.
+                    </p>
+                  ) : (
+                    <UcetVarovani cisloUctu={doklad.cislo_uctu} />
+                  )
                 )}
               </div>
               <div className="review-field">
@@ -303,6 +313,36 @@ export function DokladDetailModal({ id, onClose }: { id: string; onClose: () => 
                 <label>Celkem</label>
                 <CastkaInput value={doklad.celkem} onChange={(v) => updateField("celkem", v)} />
               </div>
+              <div className="review-field">
+                <label>Měna</label>
+                <input
+                  value={doklad.mena ?? ""}
+                  onChange={(e) => updateField("mena", e.target.value.toUpperCase() || null)}
+                  placeholder="CZK"
+                />
+              </div>
+              {doklad.mena && doklad.mena !== "CZK" && (
+                <>
+                  <div className="review-field">
+                    <label>Kurz (Kč za {doklad.mnozstvi_meny || 1} {doklad.mena})</label>
+                    <CastkaInput value={doklad.kurz} onChange={(v) => updateField("kurz", v)} />
+                  </div>
+                  <div className="review-field full">
+                    <KurzCnb
+                      mena={doklad.mena}
+                      datum={doklad.datum_vystaveni}
+                      onNacteno={(kurz, mnozstvi) => {
+                        updateField("kurz", kurz);
+                        updateField("mnozstvi_meny", mnozstvi);
+                      }}
+                    />
+                    <p style={{ fontSize: 11, color: "var(--ink-faint)", margin: "4px 0 0" }}>
+                      Částky výše (Bez DPH/DPH/Celkem) zadávej v {doklad.mena}, jak jsou na dokladu — appka je
+                      pro Pohodu sama přepočítá na Kč podle kurzu.
+                    </p>
+                  </div>
+                </>
+              )}
               <div className="review-field full">
                 <label>Středisko</label>
                 <select value={doklad.stredisko ?? ""} onChange={(e) => updateField("stredisko", e.target.value)}>
