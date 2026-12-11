@@ -392,16 +392,20 @@ body {
 .settings-edit.active { background: var(--purple); color: #fff; }
 .settings-dodavatele { display: flex; flex-direction: column; }
 .settings-dod-head, .settings-dod-row {
-  display: grid; grid-template-columns: 1fr 180px; gap: 10px; align-items: center;
+  display: grid; grid-template-columns: 1fr 160px auto; gap: 10px; align-items: center;
 }
 .settings-dod-head {
   font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
   color: var(--ink-faint); padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 2px;
 }
-.settings-dod-row { padding: 8px 0; border-top: 1px solid var(--line); }
-.settings-dod-row:first-of-type { border-top: none; }
+.settings-dod-item + .settings-dod-item { border-top: 1px solid var(--line); }
+.settings-dod-row { padding: 8px 0; }
 .settings-dod-row .nazev { font-size: 12.8px; font-weight: 600; color: var(--ink); }
 .settings-dod-row select { font-size: 12.5px; }
+.settings-dod-detail {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px;
+  padding: 0 0 12px; margin-top: -2px;
+}
 
 /* ---- rozbalovací měsíce (jen Hodiny zatím nejsou, ale třída se hodí jinde) ---- */
 .chev { color: var(--ink-faint); transition: transform 0.15s; }

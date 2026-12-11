@@ -5,15 +5,22 @@ import { useState } from "react";
 import { usePredkontace } from "@/lib/usePredkontace";
 
 type Stredisko = { id: string; nazev: string; pohoda_kod: string | null; poznamka: string | null };
-type Mapa = { dodavatel: string; stredisko: string };
+type DodavatelUdaje = {
+  dodavatel: string;
+  stredisko: string | null;
+  cislo_uctu: string | null;
+  ulice: string | null;
+  mesto: string | null;
+  psc: string | null;
+};
 
 export function NastaveniClient({
   strediska,
-  mapa,
+  udaje,
   dodavatele,
 }: {
   strediska: Stredisko[];
-  mapa: Mapa[];
+  udaje: DodavatelUdaje[];
   dodavatele: string[];
 }) {
   const router = useRouter();
@@ -34,8 +41,18 @@ export function NastaveniClient({
   );
   const [editId, setEditId] = useState<string | null>(null);
   const [mapaLocal, setMapaLocal] = useState<Record<string, string>>(
-    Object.fromEntries(mapa.map((m) => [m.dodavatel, m.stredisko]))
+    Object.fromEntries(udaje.map((u) => [u.dodavatel, u.stredisko ?? ""]))
   );
+  const udajeMapa = Object.fromEntries(udaje.map((u) => [u.dodavatel, u]));
+  const [dodDetail, setDodDetail] = useState<Record<string, { cislo_uctu: string; ulice: string; mesto: string; psc: string }>>(
+    Object.fromEntries(
+      dodavatele.map((d) => {
+        const u = udajeMapa[d];
+        return [d, { cislo_uctu: u?.cislo_uctu ?? "", ulice: u?.ulice ?? "", mesto: u?.mesto ?? "", psc: u?.psc ?? "" }];
+      })
+    )
+  );
+  const [rozbaleno, setRozbaleno] = useState<string | null>(null);
 
   async function pridatStredisko() {
     if (!nazev.trim()) return;
@@ -85,6 +102,15 @@ export function NastaveniClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dodavatel, stredisko }),
+    });
+  }
+
+  async function ulozitDetailDodavatele(dodavatel: string) {
+    const d = dodDetail[dodavatel];
+    await fetch("/api/dodavatele-stredisko", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dodavatel, ...d }),
     });
   }
 
@@ -226,7 +252,7 @@ export function NastaveniClient({
         <h3>Dodavatelé</h3>
         <p style={{ fontSize: 12.5, color: "var(--ink-faint)", margin: "2px 0 0" }}>
           Jednou přiřazené středisko se u dodavatele zapamatuje napořád — nové doklady od něj se pak
-          přiřadí automaticky.
+          přiřadí automaticky. Tužkou doplníš číslo účtu a adresu, ať je nemusíš dohledávat pokaždé znovu.
         </p>
 
         {dodavatele.length === 0 ? (
@@ -236,20 +262,72 @@ export function NastaveniClient({
             <div className="settings-dod-head">
               <span>Název</span>
               <span>Středisko</span>
+              <span />
             </div>
-            {dodavatele.map((d) => (
-              <div className="settings-dod-row" key={d}>
-                <span className="nazev">{d}</span>
-                <select value={mapaLocal[d] ?? ""} onChange={(e) => zmenitStredisko(d, e.target.value)}>
-                  <option value="">Nezařazeno</option>
-                  {strediska.map((s) => (
-                    <option key={s.id} value={s.nazev}>
-                      {s.nazev}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
+            {dodavatele.map((d) => {
+              const otevreno = rozbaleno === d;
+              return (
+                <div className="settings-dod-item" key={d}>
+                  <div className="settings-dod-row">
+                    <span className="nazev">{d}</span>
+                    <select value={mapaLocal[d] ?? ""} onChange={(e) => zmenitStredisko(d, e.target.value)}>
+                      <option value="">Nezařazeno</option>
+                      {strediska.map((s) => (
+                        <option key={s.id} value={s.nazev}>
+                          {s.nazev}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className={`settings-edit ${otevreno ? "active" : ""}`}
+                      aria-label="Účet a adresa"
+                      onClick={() => setRozbaleno(otevreno ? null : d)}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                  {otevreno && (
+                    <div className="settings-dod-detail">
+                      <div className="review-field">
+                        <label>Číslo účtu</label>
+                        <input
+                          value={dodDetail[d]?.cislo_uctu ?? ""}
+                          placeholder="123456789/0100"
+                          onChange={(e) => setDodDetail((m) => ({ ...m, [d]: { ...m[d], cislo_uctu: e.target.value } }))}
+                          onBlur={() => ulozitDetailDodavatele(d)}
+                        />
+                      </div>
+                      <div className="review-field">
+                        <label>Ulice</label>
+                        <input
+                          value={dodDetail[d]?.ulice ?? ""}
+                          onChange={(e) => setDodDetail((m) => ({ ...m, [d]: { ...m[d], ulice: e.target.value } }))}
+                          onBlur={() => ulozitDetailDodavatele(d)}
+                        />
+                      </div>
+                      <div className="review-field">
+                        <label>Město</label>
+                        <input
+                          value={dodDetail[d]?.mesto ?? ""}
+                          onChange={(e) => setDodDetail((m) => ({ ...m, [d]: { ...m[d], mesto: e.target.value } }))}
+                          onBlur={() => ulozitDetailDodavatele(d)}
+                        />
+                      </div>
+                      <div className="review-field">
+                        <label>PSČ</label>
+                        <input
+                          value={dodDetail[d]?.psc ?? ""}
+                          onChange={(e) => setDodDetail((m) => ({ ...m, [d]: { ...m[d], psc: e.target.value } }))}
+                          onBlur={() => ulozitDetailDodavatele(d)}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

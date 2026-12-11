@@ -24,6 +24,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "dodavatel",
     "ico",
     "dic",
+    "cislo_uctu",
     "ulice",
     "mesto",
     "psc",

@@ -26,6 +26,7 @@ type Doklad = {
   dodavatel: string | null;
   ico: string | null;
   dic: string | null;
+  cislo_uctu: string | null;
   ulice: string | null;
   mesto: string | null;
   psc: string | null;
@@ -381,6 +382,14 @@ export function CaptureModal({ open, onClose }: { open: boolean; onClose: () => 
               <div className="review-field">
                 <label>PSČ</label>
                 <input value={doklad.psc ?? ""} onChange={(e) => updateField("psc", e.target.value)} />
+              </div>
+              <div className="review-field full">
+                <label>Číslo účtu dodavatele</label>
+                <input
+                  value={doklad.cislo_uctu ?? ""}
+                  onChange={(e) => updateField("cislo_uctu", e.target.value)}
+                  placeholder="123456789/0100"
+                />
               </div>
               <div className="review-field">
                 <label>Číslo dokladu</label>

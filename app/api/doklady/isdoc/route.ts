@@ -41,13 +41,15 @@ export async function POST(request: NextRequest) {
     });
 
     let stredisko: string | null = null;
+    let udaje: { cislo_uctu: string | null; ulice: string | null; mesto: string | null; psc: string | null } | null = null;
     if (extracted.dodavatel) {
       const { data: mapovani } = await supabase
         .from("dodavatele_stredisko")
-        .select("stredisko")
+        .select("stredisko, cislo_uctu, ulice, mesto, psc")
         .eq("dodavatel", extracted.dodavatel)
         .maybeSingle();
       stredisko = mapovani?.stredisko ?? null;
+      udaje = mapovani ?? null;
     }
 
     const { data, error } = await supabase
@@ -58,9 +60,10 @@ export async function POST(request: NextRequest) {
         dodavatel: extracted.dodavatel,
         ico: extracted.ico,
         dic: extracted.dic,
-        ulice: extracted.ulice,
-        mesto: extracted.mesto,
-        psc: extracted.psc,
+        cislo_uctu: udaje?.cislo_uctu ?? null,
+        ulice: udaje?.ulice ?? extracted.ulice,
+        mesto: udaje?.mesto ?? extracted.mesto,
+        psc: udaje?.psc ?? extracted.psc,
         cislo_dokladu: extracted.cislo_dokladu,
         datum_vystaveni: extracted.datum_vystaveni,
         splatnost: extracted.splatnost,

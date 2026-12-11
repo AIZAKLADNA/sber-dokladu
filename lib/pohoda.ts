@@ -20,6 +20,7 @@ export type PohodaFaktura = {
   dodavatel: string | null;
   ico?: string | null; // IČO dodavatele
   dic?: string | null; // DIČ dodavatele
+  cislo_uctu?: string | null; // formát "123456789/0100"
   ulice?: string | null;
   mesto?: string | null;
   psc?: string | null;
@@ -54,6 +55,16 @@ export function castka(v: number | null): string {
   return (v ?? 0).toFixed(2);
 }
 
+/** Rozdělí "123456789/0100" na číslo účtu a kód banky - Pohoda chce tyhle dvě
+ * hodnoty zvlášť. Vrátí null, když formát nesedí (ať se radši nic nepošle,
+ * než aby šlo do Pohody napůl vyplněné platební spojení). */
+export function parseUcet(ucet: string | null | undefined): { accountNo: string; bankCode: string } | null {
+  if (!ucet) return null;
+  const [accountNo, bankCode] = ucet.split("/").map((s) => s.trim());
+  if (!accountNo || !bankCode) return null;
+  return { accountNo, bankCode };
+}
+
 function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedInvoice" | "commitment"): string {
   const symVar = xmlEscape(f.cislo_dokladu || `DOKLAD${index}`);
   const dodavatel = xmlEscape(f.dodavatel || "Neznámý dodavatel");
@@ -72,6 +83,10 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
   const pscRadek = f.psc ? `\n            <typ:zip>${xmlEscape(f.psc)}</typ:zip>` : "";
   const text = xmlEscape(f.popis || `${f.dodavatel || "Neznámý dodavatel"}${f.cislo_dokladu ? ` - ${f.cislo_dokladu}` : ""}`);
   const forma = f.forma_uhrady || "draft";
+  const ucet = parseUcet(f.cislo_uctu);
+  const ucetRadek = ucet
+    ? `\n        <inv:paymentAccount>\n          <typ:accountNo>${xmlEscape(ucet.accountNo)}</typ:accountNo>\n          <typ:bankCode>${xmlEscape(ucet.bankCode)}</typ:bankCode>\n        </inv:paymentAccount>`
+    : "";
 
   return `
   <dat:dataPackItem version="2.0" id="dokl-${index}">
@@ -91,7 +106,7 @@ function oneInvoiceItem(f: PohodaFaktura, index: number, invoiceType: "receivedI
         </inv:partnerIdentity>
         <inv:paymentType>
           <typ:paymentType>${forma}</typ:paymentType>
-        </inv:paymentType>
+        </inv:paymentType>${ucetRadek}
       </inv:invoiceHeader>
       <inv:invoiceDetail>
         <inv:invoiceItem>
