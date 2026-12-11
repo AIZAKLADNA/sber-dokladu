@@ -9,8 +9,7 @@ import type { MonthGroup } from "@/lib/doklady";
 
 const FAKTURY_FILTERS = [
   { value: "vse", label: "Vše" },
-  { value: "ke_kontrole", label: "Ke kontrole" },
-  { value: "zpracovano", label: "Zpracováno" },
+  { value: "nevyexportovano", label: "Nevyexportováno" },
   { value: "vyexportovano", label: "Vyexportováno" },
   { value: "nezaplaceno", label: "Nezaplaceno" },
 ];
@@ -46,9 +45,8 @@ export function DokladyBrowser({
     const zdroj = hledaniAktivni ? vysledkyHledani : month ? month.rows : [];
     if (filter === "vse") return zdroj;
     if (filter === "nezaplaceno") return zdroj.filter((r) => r.unpaid);
-    return zdroj.filter((r) => r.status === (
-      filter === "ke_kontrole" ? "pending" : filter === "zpracovano" ? "done" : "exported"
-    ));
+    if (filter === "nevyexportovano") return zdroj.filter((r) => r.status !== "exported");
+    return zdroj.filter((r) => r.status === "exported");
   }, [month, filter, hledaniAktivni, vysledkyHledani]);
 
   return (
